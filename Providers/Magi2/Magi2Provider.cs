@@ -137,8 +137,8 @@ public sealed class Magi2Provider : IVideoProvider
         var ratio = request.Ratio ?? config.Providers.Magi2.Defaults.Ratio;
 
         ValidateDuration(duration, model);
-        ValidateResolution(resolution, model);
-        ValidateRatio(ratio, model);
+        resolution = ValidateResolution(resolution, model);
+        ratio = ValidateRatio(ratio, model);
 
         var body = new Magi2Request
         {
@@ -572,24 +572,39 @@ public sealed class Magi2Provider : IVideoProvider
         }
     }
 
-    private static void ValidateResolution(string resolution, ModelInfo model)
+    /// <summary>
+    /// Return the model's canonical spelling of a resolution, or throw when the
+    /// model does not support it.
+    ///
+    /// The comparison ignores case so a caller may write 480P or 480p, but the
+    /// value sent to the API is always the model's own spelling: Bailian wants
+    /// uppercase and the others want lowercase, and sending the wrong one is
+    /// rejected.
+    /// </summary>
+    private static string ValidateResolution(string resolution, ModelInfo model)
     {
-        if (!model.Resolutions.Contains(resolution, StringComparer.OrdinalIgnoreCase))
+        var canonical = model.Resolutions.FirstOrDefault(
+            r => string.Equals(r, resolution, StringComparison.OrdinalIgnoreCase));
+        if (canonical is null)
         {
             throw VgcException.Usage(
                 $"Resolution '{resolution}' is not supported by {model.Key}. "
                 + $"Available: {string.Join(", ", model.Resolutions)}.");
         }
+        return canonical;
     }
 
-    private static void ValidateRatio(string ratio, ModelInfo model)
+    private static string ValidateRatio(string ratio, ModelInfo model)
     {
-        if (!model.Ratios.Contains(ratio, StringComparer.OrdinalIgnoreCase))
+        var canonical = model.Ratios.FirstOrDefault(
+            r => string.Equals(r, ratio, StringComparison.OrdinalIgnoreCase));
+        if (canonical is null)
         {
             throw VgcException.Usage(
                 $"Ratio '{ratio}' is not supported by {model.Key}. "
                 + $"Available: {string.Join(", ", model.Ratios)}.");
         }
+        return canonical;
     }
 
     private static string? GetString(JsonElement element, string name)
