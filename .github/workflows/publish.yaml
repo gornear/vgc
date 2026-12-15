@@ -1,0 +1,100 @@
+name: Publish
+
+# 推送 v* 标签时触发，例如 v1.0.0。
+# Triggered when a tag starting with v is pushed, for example v1.0.0.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            archive: zip
+            binary: vgc.exe
+          - os: ubuntu-latest
+            rid: linux-x64
+            archive: tar.gz
+            binary: vgc
+          - os: macos-latest
+            rid: osx-arm64
+            archive: tar.gz
+            binary: vgc
+          # macos-latest is arm64, so the Intel build runs on an Intel runner
+          # instead of cross-compiling, which Native AOT does not support well.
+          - os: macos-15-intel
+            rid: osx-x64
+            archive: tar.gz
+            binary: vgc
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      # Native AOT on Linux needs clang and zlib headers.
+      - name: Install Linux build dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+
+      - name: Publish (Native AOT)
+        run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage
+
+      # Ship the binary together with the two readmes, so a download is
+      # self-explanatory. The .dbg symbol file is dropped: it is larger than
+      # the binary and only useful for debugging a crash.
+      - name: Package
+        shell: bash
+        run: |
+          rm -f ./stage/*.dbg ./stage/*.pdb
+          cp README.md README_EN.md ./stage/
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            7z a "vgc-${{ matrix.rid }}.zip" ./stage/*
+          else
+            tar -czvf "vgc-${{ matrix.rid }}.tar.gz" -C ./stage .
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.rid }}
+          path: vgc-${{ matrix.rid }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    name: Create release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: ./artifacts
+          merge-multiple: true
+
+      - name: List files
+        run: ls -lh ./artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ./artifacts/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
