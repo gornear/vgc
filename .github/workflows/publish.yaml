@@ -76,7 +76,7 @@ jobs:
         shell: bash
         run: |
           cd ./stage
-          7z a "../vgc-${{ matrix.platform }}.zip" "${{ matrix.binary }}"
+          7z a -mx7 "../vgc-${{ matrix.platform }}.zip" "${{ matrix.binary }}"
           cd ..
           ls -lh ./*.zip
 
