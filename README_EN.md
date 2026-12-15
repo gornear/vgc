@@ -38,8 +38,9 @@ vgc seedance25 t2v -p "a cat surfing a wave at sunset" --name scene01_wide
 
 ## How an agent learns it
 
-Just run `vgc --help`. The root help states the drill-down order, and every
-command and subcommand accepts `--help` with copyable examples of its own.
+Just let the agent run `vgc --help`. The root help states the drill-down order,
+and every command and subcommand accepts `--help` with copyable examples of its
+own.
 
 ```bash
 vgc --help                     # overview and learning path
