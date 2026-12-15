@@ -352,7 +352,15 @@ public sealed class HttpHelper : IDisposable
                 code = GetString(err, "code");
                 message = GetString(err, "message");
             }
-            // HappyWan: {"code": ..., "message": ...}
+            // HappyWan: {"output": {"code": ..., "message": ...}}
+            else if (root.TryGetProperty("output", out var output)
+                && output.ValueKind == JsonValueKind.Object
+                && GetString(output, "code") is { } outputCode)
+            {
+                code = outputCode;
+                message = GetString(output, "message");
+            }
+            // Fallback: {"code": ..., "message": ...}
             else if (root.ValueKind == JsonValueKind.Object)
             {
                 code = GetString(root, "code");

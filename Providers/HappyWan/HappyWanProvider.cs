@@ -49,8 +49,11 @@ public sealed class HappyWanProvider : IVideoProvider
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var started = DateTime.UtcNow;
 
+        // Bailian needs X-DashScope-Async: enable on the create call, otherwise
+        // it answers synchronously, which video generation does not support.
+        var asyncHeader = new Dictionary<string, string> { ["X-DashScope-Async"] = "enable" };
         var createDoc = await http.SendJsonAsync(
-            HttpMethod.Post, baseUrl + CreatePath, apiKey, body, retryable: false, ct);
+            HttpMethod.Post, baseUrl + CreatePath, apiKey, body, retryable: false, ct, asyncHeader);
 
         var taskId = ExtractTaskId(createDoc.RootElement)
             ?? throw VgcException.Api("MissingTaskId", "The create-task response had no task_id.");
