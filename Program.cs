@@ -1,9 +1,74 @@
-﻿namespace vgc;
+using System.CommandLine;
+using Vgc.Cli;
+using Vgc.Core;
+using Vgc.Providers;
+using Vgc.Providers.HappyWan;
+using Vgc.Providers.Magi2;
+using Vgc.Providers.Seedance;
 
-class Program
+namespace Vgc;
+
+/// <summary>
+/// The vgc entry point.
+///
+/// vgc is a command-line video generator for agents. Every command prints a
+/// JSON envelope to stdout, errors go to stderr as JSON, and the exit code
+/// carries the failure class. Run <c>vgc &lt;command&gt; --help</c> for the
+/// full documentation of any command.
+/// </summary>
+public static class Program
 {
-    static void Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
-        Console.WriteLine("Hello, World!");
+        var root = BuildRootCommand();
+
+        // System.CommandLine treats a leading '@' as a response-file reference
+        // by default. Prompts use '@image1' to reference assets positionally,
+        // so response-file expansion is disabled.
+        var configuration = new CommandLineConfiguration(root)
+        {
+            ResponseFileTokenReplacer = null,
+        };
+
+        try
+        {
+            return await configuration.InvokeAsync(args);
+        }
+        catch (VgcException ex)
+        {
+            return Output.Failure(ex);
+        }
+        catch (OperationCanceledException)
+        {
+            return Output.Failure(new VgcException("Cancelled", "The operation was cancelled.", ExitCode.General));
+        }
+        catch (Exception ex)
+        {
+            return Output.Unexpected(ex);
+        }
+    }
+
+    private static RootCommand BuildRootCommand()
+    {
+        var root = new RootCommand(
+            "vgc - a command-line video generator for agents.\n"
+            + "\n"
+            + "Providers: seedance25 (Volcengine Ark), happywan (Alibaba Bailian), magi2 (Sand AI).\n"
+            + "Every provider exposes the same verbs: t2v, i2v, r2v, edit, extend, status, wait, cancel, models.\n"
+            + "\n"
+            + "Output is JSON on stdout; errors are JSON on stderr. Exit codes:\n"
+            + "  0 success, 1 general, 2 usage, 3 config, 4 api, 5 timeout, 6 task failed, 7 network.\n"
+            + "\n"
+            + "Reference assets are positional: the first --image is @image1 in the prompt, the second is @image2,\n"
+            + "and the same holds for --video and --audio. Always pass --name so the task id can be recovered later.");
+
+        root.Subcommands.Add(ConfigCommand.Build());
+        root.Subcommands.Add(LogCommand.Build());
+        root.Subcommands.Add(TaskCommand.Build());
+        root.Subcommands.Add(ProviderCommands.Build(new Seedance25Provider()));
+        root.Subcommands.Add(ProviderCommands.Build(new HappyWanProvider()));
+        root.Subcommands.Add(ProviderCommands.Build(new Magi2Provider()));
+
+        return root;
     }
 }

@@ -1,0 +1,274 @@
+[中文](README.md) | [English](README_EN.md)
+
+# vgc
+
+面向智能体（agent）的命令行视频生成工具。一个 CLI 统一三个云端视频 API：
+
+| 命令 | 服务商 | 模型 |
+|---|---|---|
+| `vgc seedance25` | 火山方舟（Volcengine Ark） | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc happywan` | 阿里云百炼（Bailian） | HappyWan / HappyWan Prime |
+| `vgc magi2` | Sand AI | magi-2 |
+
+为智能体而设计：stdout 输出 JSON，stderr 输出 JSON 错误，退出码稳定，`--help` 完整说明每个选项。
+
+## 编译
+
+```bash
+dotnet publish -r linux-x64 -c Release
+# -> bin/Release/net11.0/linux-x64/publish/vgc   （AOT 单文件，约 7.5 MB）
+```
+
+## 快速开始
+
+```bash
+# 1. 生成配置并填入密钥
+vgc config generate
+vgc config set providers.seedance25.api_key sk-xxxx
+
+# 2. 学习接口
+vgc seedance25 --help
+vgc seedance25 t2v --help
+vgc seedance25 models
+
+# 3. 生成
+vgc seedance25 t2v -p "一只猫在夕阳下的浪尖冲浪" --name scene01_wide
+```
+
+## 三条铁律
+
+### 1. 参考素材按位置对应
+
+`--image`、`--video`、`--audio` 在命令行上的顺序，就是发送给 API 的顺序。提示词按位置引用它们：
+
+```bash
+vgc seedance25 r2v \
+  -p "@image1 是主角，@image2 是反派。@audio1 是主角的音色。" \
+  -i hero.png -i villain.png \
+  --audio hero_voice.wav \
+  --name scene02_duel
+```
+
+第一个 `--image` 就是 `@image1`，第二个是 `@image2`。`--video`（`@video1`）和 `--audio`（`@audio1`）同理。API 本身没有编号字段，数组位置是唯一的对应关系。**切勿打乱顺序。**
+
+### 2. 始终传 `--name`
+
+`--name` 决定日志文件名。它是日后找回任务 ID 的唯一途径，对 Seedance 的样片模式尤其重要：把样片转成成片必须提供样片任务 ID。
+
+```bash
+vgc seedance25 t2v -p "..." --name scene01_wide --draft
+# 日后若忘了 ID：
+vgc log show --name scene01_wide
+```
+
+不传 `--name` 时会用时间戳命名，日志更难查找。
+
+### 3. 输出是 JSON
+
+每个命令向 stdout 输出一个信封：
+
+```json
+{
+  "ok": true,
+  "provider": "seedance25",
+  "mode": "t2v",
+  "name": "scene01_wide",
+  "task_id": "cgt-2025...",
+  "status": "succeeded",
+  "video_url": "https://...",
+  "saved_to": "/path/output/scene01_wide.mp4",
+  "seed": 12345,
+  "resolution": "480p",
+  "elapsed_sec": 87.3,
+  "log_path": "/path/logs/scene01_wide.json"
+}
+```
+
+错误以 JSON 输出到 stderr：
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "ModelNotOpen",
+    "message": "...",
+    "hint": "Open the model in the provider's console first.",
+    "exit_code": 4
+  }
+}
+```
+
+## 退出码
+
+| 码 | 含义 |
+|---|---|
+| 0 | 成功 |
+| 1 | 通用错误 |
+| 2 | 参数错误 |
+| 3 | 配置或凭据缺失 |
+| 4 | API 错误 |
+| 5 | 超时 |
+| 6 | 任务失败 |
+| 7 | 网络错误 |
+
+## 命令
+
+### 生成动词
+
+每个服务商都提供同一套动词：
+
+| 动词 | 含义 |
+|---|---|
+| `t2v` | 文生视频 |
+| `i2v` | 图生视频：`--first-frame`、`--last-frame`，或两者都给 |
+| `r2v` | 参考生视频：`--image`、`--video`、`--audio` |
+| `edit` | 按提示词编辑参考视频 |
+| `extend` | 按提示词延长参考视频 |
+
+并非每个服务商都支持全部动词。`vgc <provider> --help` 会列出可用的。
+
+### 任务管理
+
+```bash
+vgc seedance25 status <task-id>     # 查询单个任务
+vgc seedance25 wait <task-id>       # 等待并下载
+vgc seedance25 cancel <task-id>     # 取消排队中的任务
+vgc task status seedance25 <id>     # 同上，跨服务商统一写法
+```
+
+### Seedance 专有
+
+```bash
+vgc seedance25 t2v -p "..." --draft --name preview   # 便宜的 480p 样片
+vgc seedance25 draft-to-video --task-id <draft-id> --name final
+```
+
+### magi2 专有
+
+```bash
+vgc magi2 upload --file ./hero.png   # -> asset://12345
+vgc magi2 balance
+```
+
+### 配置
+
+```bash
+vgc config generate                  # 生成默认 config.json
+vgc config show                      # 打印配置，密钥已脱敏
+vgc config get <key>
+vgc config set <key> <value>
+vgc config path
+vgc config validate
+```
+
+### 日志
+
+```bash
+vgc log list
+vgc log show --name scene01_wide
+vgc log find "cgt-2025"
+```
+
+## 参考素材规则
+
+| 服务商 | 图片 | 视频 | 音频 |
+|---|---|---|---|
+| seedance25 | 本地文件（base64）、`asset://`、URL | 仅 `asset://`、`tos://`、URL | 本地文件（base64）、`asset://`、URL |
+| happywan | 本地文件（base64）、`oss://`、URL | 仅 `oss://`、URL | 本地文件（base64）、`oss://`、URL |
+| magi2 | 本地文件（自动上传）、`asset://`、URL | 本地文件（自动上传）、`asset://`、URL | 本地文件（自动上传）、`asset://`、URL |
+
+seedance25 和 happywan 会拒绝本地视频，因为两者的 API 都不接受内联视频。请把片段上传到对应服务商的素材库后传引用，或放到公网 URL。
+
+magi2 完全不接受内联 base64，所以本地文件会即时上传并作为 `asset://<id>` 使用。本 CLI 不维护素材账本：该 ID 仅用于当次请求。
+
+## 长提示词
+
+`--prompt` 与 `--prompt-file` 互斥。长提示词或含大量引号的提示词请用 `--prompt-file`，以避开 shell 转义和操作系统命令行长度限制：
+
+```bash
+vgc seedance25 t2v --prompt-file /tmp/prompt.txt --name scene01
+```
+
+命令行长度上限在 Windows 上约 32K 字符，在 Linux 上约 2M 字符，且统计的是整条命令行。5000 字的提示词在两者下都安全。
+
+## 配置
+
+默认路径：`~/.config/vgc/config.json`。可用 `--config <path>` 或 `$VGC_CONFIG` 覆盖。
+
+```json
+{
+  "output_dir": "./output",
+  "log_dir": "./logs",
+  "runtime": {
+    "timeout": 1800,
+    "poll_interval": 10,
+    "http_retries": 5,
+    "poll_failures": 5
+  },
+  "providers": {
+    "seedance25": {
+      "api_key": "",
+      "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+      "defaults": { "model": "seedance_2_5", "resolution": "480p", "ratio": "adaptive", "duration": 5 }
+    },
+    "happywan": {
+      "api_key": "",
+      "base_url": "https://ws-xxxx.cn-beijing.maas.aliyuncs.com",
+      "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5 }
+    },
+    "magi2": {
+      "api_key": "",
+      "base_url": "https://api.sandai.cn",
+      "defaults": { "model": "magi-2", "resolution": "1080p", "ratio": "adaptive", "duration": 5 }
+    }
+  }
+}
+```
+
+三个服务商的配置结构完全一致：`api_key`、`base_url`、`defaults`。`base_url` 由用户或智能体填写完整地址，本 CLI 不做任何拼接。
+
+### runtime 参数
+
+| 参数 | 默认值 | 含义 |
+|---|---|---|
+| `timeout` | 1800 | 等待任务完成的总秒数。超时后任务可能仍在运行，可用任务 ID 稍后查询。 |
+| `poll_interval` | 10 | 两次状态轮询之间的秒数。 |
+| `http_retries` | 5 | 单个 HTTP 请求的重试次数。总尝试次数为该值加一。 |
+| `poll_failures` | 5 | 轮询连续失败多少次后放弃等待。成功一次即清零。 |
+
+### 环境变量
+
+凭据也可来自环境变量，其优先级高于配置文件：
+
+| 变量 | 用途 |
+|---|---|
+| `VGC_SEEDANCE25_API_KEY` | 方舟 API Key |
+| `VGC_HAPPYWAN_API_KEY` | 百炼 API Key |
+| `VGC_HAPPYWAN_BASE_URL` | 百炼接入点地址 |
+| `VGC_MAGI2_API_KEY` | Sand AI API Key |
+| `VGC_CONFIG` | 配置文件路径 |
+
+## 网络重试机制
+
+网络失败分两层处理，确保一个正在生成的任务不会因为网络抖动被误判为失败。
+
+**第一层：单个 HTTP 请求的重试**（`http_retries`，默认 5）
+
+- 退避为指数加抖动：1s、2s、4s、8s、16s，上限 30s
+- 若响应带 `Retry-After` 头，优先采用该值
+- 幂等请求（查询、下载）在瞬时故障时重试
+- 非幂等请求（创建任务、上传素材）**仅在请求确定未送达服务器时**才重试，例如 DNS 解析失败或连接被拒。连接中途断开不重试，因为服务器可能已经执行
+- 429 和 503 表示服务器明确拒绝了请求且未执行，因此即使是非幂等请求也可安全重试
+
+**第二层：轮询循环的容错**（`poll_failures`，默认 5）
+
+- 单次轮询失败不会终止整个等待
+- 累计"连续失败次数"，成功一次即清零
+- 连续失败超过 `poll_failures` 才放弃，报 `NetworkError`（退出码 7）
+- 只要总超时（`timeout`）未到，就继续下一轮轮询
+
+**退出时任务不会丢失**：即使报错退出，任务 ID 已写入日志。可用 `vgc log show --name <name>` 找回，再用 `vgc <provider> status <id>` 查询。
+
+## 新增模型
+
+新增一个模型（Seedance 2.6、3.0）只需在服务商的模型表里加一条记录；若请求格式有变，再加一个 provider 类。命令树、选项集、日志格式、输出信封都是共享的，因此智能体已有的调用方式继续有效。
