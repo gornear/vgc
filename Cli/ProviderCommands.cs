@@ -45,7 +45,10 @@ public static class ProviderCommands
 
         root.Subcommands.Add(BuildStatusCommand(provider, options));
         root.Subcommands.Add(BuildWaitCommand(provider, options));
-        root.Subcommands.Add(BuildCancelCommand(provider, options));
+        if (provider.SupportsCancel)
+        {
+            root.Subcommands.Add(BuildCancelCommand(provider, options));
+        }
         root.Subcommands.Add(BuildModelsCommand(provider));
 
         return root;

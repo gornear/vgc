@@ -53,6 +53,8 @@ public static class Program
         var root = new RootCommand(
             "vgc - a command-line video generator for agents.\n"
             + "\n"
+            + "Built with C# on .NET 11, published as a Native AOT single binary.\n"
+            + "\n"
             + "Providers: seedance25 (Volcengine Ark), happywan (Alibaba Bailian), magi2 (Sand AI).\n"
             + "Every provider exposes the same verbs: t2v, i2v, r2v, edit, extend, status, wait, cancel, models.\n"
             + "\n"

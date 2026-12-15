@@ -229,7 +229,13 @@ public static class ConfigCommand
 
     private static Command BuildValidate()
     {
-        var command = new Command("validate", "Check that the config parses and required keys are present.");
+        var command = new Command(
+            "validate",
+            "Check that the config parses and that every provider is usable.\n"
+            + "\n"
+            + "valid is false when a provider is missing a key it needs, so a caller can\n"
+            + "branch on it instead of reading the errors list. A provider that is not\n"
+            + "configured is reported but does not make the whole config invalid.");
         var configPath = new Option<string?>("--config") { Description = "Path to config.json." };
         command.Options.Add(configPath);
 
@@ -240,22 +246,38 @@ public static class ConfigCommand
                 var config = ConfigLoader.Load(parse.GetValue(configPath), out var resolved);
                 ConfigLoader.ApplyEnvironmentOverrides(config);
 
-                var problems = new List<string>();
+                var errors = new List<string>();
+                var ready = new List<string>();
+
                 if (string.IsNullOrWhiteSpace(config.Providers.Seedance25.ApiKey))
                 {
-                    problems.Add("providers.seedance25.api_key is empty");
+                    errors.Add("providers.seedance25.api_key is empty");
                 }
+                else
+                {
+                    ready.Add("seedance25");
+                }
+
                 if (string.IsNullOrWhiteSpace(config.Providers.HappyWan.ApiKey))
                 {
-                    problems.Add("providers.happywan.api_key is empty");
+                    errors.Add("providers.happywan.api_key is empty");
                 }
-                if (string.IsNullOrWhiteSpace(config.Providers.HappyWan.BaseUrl))
+                else if (string.IsNullOrWhiteSpace(config.Providers.HappyWan.BaseUrl))
                 {
-                    problems.Add("providers.happywan.base_url is empty");
+                    errors.Add("providers.happywan.base_url is empty");
                 }
+                else
+                {
+                    ready.Add("happywan");
+                }
+
                 if (string.IsNullOrWhiteSpace(config.Providers.Magi2.ApiKey))
                 {
-                    problems.Add("providers.magi2.api_key is empty");
+                    errors.Add("providers.magi2.api_key is empty");
+                }
+                else
+                {
+                    ready.Add("magi2");
                 }
 
                 return Output.Success(new OutputEnvelope
@@ -265,8 +287,11 @@ public static class ConfigCommand
                     Data = new Dictionary<string, string>
                     {
                         ["path"] = resolved,
-                        ["valid"] = "true",
-                        ["warnings"] = problems.Count == 0 ? "" : string.Join("; ", problems),
+                        // valid means at least one provider can be called, not
+                        // merely that the file parses.
+                        ["valid"] = (ready.Count > 0).ToString().ToLowerInvariant(),
+                        ["ready"] = string.Join(",", ready),
+                        ["errors"] = string.Join("; ", errors),
                     },
                 });
             }

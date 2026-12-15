@@ -47,6 +47,13 @@ public interface IVideoProvider
     IReadOnlyList<ModelInfo> Models { get; }
 
     /// <summary>
+    /// Whether the provider has a cancel endpoint. When false, the
+    /// <c>cancel</c> verb is not registered, so an agent reading
+    /// <c>--help</c> never sees a command that cannot work.
+    /// </summary>
+    bool SupportsCancel { get; }
+
+    /// <summary>
     /// Submit a generation. When <see cref="GenerateRequest.NoWait"/> is set,
     /// return as soon as the task id is known; otherwise poll to completion and
     /// download the video.

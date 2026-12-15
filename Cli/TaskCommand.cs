@@ -173,6 +173,14 @@ public static class TaskCommand
                 var provider = ResolveProvider(parse.GetValue(providerArg)!);
                 var config = LoadConfig(parse.GetValue(configPath));
                 var id = parse.GetValue(taskId)!;
+
+                if (!provider.SupportsCancel)
+                {
+                    throw VgcException.Usage(
+                        $"{provider.Name} has no cancel endpoint.",
+                        $"A submitted {provider.Name} task runs to completion. Query it with 'vgc {provider.Name} status {id}'.");
+                }
+
                 await provider.CancelTaskAsync(id, config, ct);
                 return Output.Success(new OutputEnvelope
                 {

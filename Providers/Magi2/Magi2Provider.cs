@@ -36,6 +36,9 @@ public sealed class Magi2Provider : IVideoProvider
 
     public IReadOnlyList<ModelInfo> Models => Magi2Models.All;
 
+    // Sand AI exposes no cancel endpoint.
+    public bool SupportsCancel => false;
+
     public async Task<GenerateResult> GenerateAsync(
         GenerateRequest request,
         VgcConfig config,
@@ -351,10 +354,10 @@ public sealed class Magi2Provider : IVideoProvider
         };
     }
 
-    public async Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
+    public Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
-        // Sand AI exposes no cancel endpoint; report that clearly rather than
-        // pretending the call succeeded.
+        // Never reached: SupportsCancel is false, so the verb is not registered
+        // and the task command rejects the call before it gets here.
         throw VgcException.Usage(
             "magi2 has no cancel endpoint.",
             "A submitted magi2 task runs to completion. Query it with 'vgc magi2 status <id>'.");

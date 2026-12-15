@@ -34,6 +34,8 @@ public sealed class HappyWanProvider : IVideoProvider
 
     public IReadOnlyList<ModelInfo> Models => HappyWanModels.All;
 
+    public bool SupportsCancel => true;
+
     public async Task<GenerateResult> GenerateAsync(
         GenerateRequest request,
         VgcConfig config,

@@ -35,6 +35,8 @@ public sealed class Seedance25Provider : IVideoProvider
 
     public IReadOnlyList<ModelInfo> Models => SeedanceModels.All;
 
+    public bool SupportsCancel => true;
+
     public async Task<GenerateResult> GenerateAsync(
         GenerateRequest request,
         VgcConfig config,
