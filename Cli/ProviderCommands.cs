@@ -19,11 +19,9 @@ public static class ProviderCommands
             provider.Name,
             provider.Description
             + "\n\n"
-            + "Every verb writes a task log to <log_dir>/<name>.json. Set the directory with\n"
-            + "--log-dir, the log_dir config key, or the default <exe_dir>/logs. Always pass\n"
-            + "--name so the task id can be recovered with 'vgc log show --name <name>'.\n"
-            + "\n"
-            + "Run 'vgc " + provider.Name + " <verb> --help' for one verb's options and examples.");
+            + "Run 'vgc " + provider.Name + " <verb> --help' for one verb's options and examples.\n"
+            + "Every verb writes a task log to <log_dir>/<name>.json; always pass --name so the\n"
+            + "task id can be recovered with 'vgc log show --name <name>'.");
 
         var options = GenerateCommand.BuildOptions();
 
