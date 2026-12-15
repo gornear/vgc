@@ -20,21 +20,20 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
-            archive: zip
             binary: vgc.exe
           - os: ubuntu-latest
             rid: linux-x64
-            archive: tar.gz
+            binary: vgc
+          # Native AOT does not cross-compile well, so each arm64 target is
+          # built on a native arm64 runner.
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
             binary: vgc
           - os: macos-latest
             rid: osx-arm64
-            archive: tar.gz
             binary: vgc
-          # macos-latest is arm64, so the Intel build runs on an Intel runner
-          # instead of cross-compiling, which Native AOT does not support well.
           - os: macos-15-intel
             rid: osx-x64
-            archive: tar.gz
             binary: vgc
 
     steps:
@@ -48,7 +47,7 @@ jobs:
 
       # Native AOT on Linux needs clang and zlib headers.
       - name: Install Linux build dependencies
-        if: matrix.os == 'ubuntu-latest'
+        if: startsWith(matrix.os, 'ubuntu')
         run: |
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
@@ -56,25 +55,31 @@ jobs:
       - name: Publish (Native AOT)
         run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage
 
-      # Ship the binary together with the two readmes, so a download is
-      # self-explanatory. The .dbg symbol file is dropped: it is larger than
-      # the binary and only useful for debugging a crash.
-      - name: Package
+      # Only the executable is published. The .dbg symbol file is larger than
+      # the binary and is of no use to a user.
+      - name: Strip debug symbols
         shell: bash
         run: |
           rm -f ./stage/*.dbg ./stage/*.pdb
-          cp README.md README_EN.md ./stage/
-          if [ "${{ matrix.archive }}" = "zip" ]; then
-            7z a "vgc-${{ matrix.rid }}.zip" ./stage/*
+          ls -lh ./stage
+
+      # Every platform produces a file named vgc, so the release asset is
+      # renamed with its platform to keep the five downloads distinct.
+      - name: Rename for release
+        shell: bash
+        run: |
+          if [ "${{ matrix.rid }}" = "win-x64" ]; then
+            mv ./stage/${{ matrix.binary }} "./stage/vgc-${{ matrix.rid }}.exe"
           else
-            tar -czvf "vgc-${{ matrix.rid }}.tar.gz" -C ./stage .
+            mv ./stage/${{ matrix.binary }} "./stage/vgc-${{ matrix.rid }}"
           fi
+          ls -lh ./stage
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.rid }}
-          path: vgc-${{ matrix.rid }}.${{ matrix.archive }}
+          path: ./stage/vgc-${{ matrix.rid }}*
           if-no-files-found: error
 
   release:
