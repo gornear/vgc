@@ -36,6 +36,24 @@ vgc seedance25 models
 vgc seedance25 t2v -p "a cat surfing a wave at sunset" --name scene01_wide
 ```
 
+## How an agent learns it
+
+Just run `vgc --help`. The root help states the drill-down order, and every
+command and subcommand accepts `--help` with copyable examples of its own.
+
+```bash
+vgc --help                     # overview and learning path
+vgc <provider> --help          # the verbs one provider supports
+vgc <provider> <verb> --help   # options and examples for one verb
+vgc <provider> models          # model capability table (resolution, duration, reference limits)
+vgc config --help              # how to set keys, endpoints, and defaults
+vgc log --help                 # how to recover a task id from a past run
+```
+
+No source reading and no external docs are needed: `--help` is self-contained,
+`models` returns machine-readable JSON, and an invalid parameter is rejected
+locally with its allowed range instead of being sent to the API to fail.
+
 ## The three rules
 
 ### 1. Reference assets are positional

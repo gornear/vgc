@@ -35,6 +35,23 @@ vgc seedance25 models
 vgc seedance25 t2v -p "一只猫在夕阳下的浪尖冲浪" --name scene01_wide
 ```
 
+## 智能体如何学习
+
+只需 `vgc --help`。根帮助里写明了逐层查阅的顺序，每个命令和子命令都接受
+`--help`，且各自带可复制的示例。
+
+```bash
+vgc --help                     # 总览与学习路径
+vgc <provider> --help          # 该服务商支持的动词
+vgc <provider> <verb> --help   # 某个动词的选项与示例
+vgc <provider> models          # 模型能力表（分辨率、时长、参考数量上限）
+vgc config --help              # 如何设置密钥、接入点与默认值
+vgc log --help                 # 如何从历史运行中找回任务 ID
+```
+
+无需阅读源码或外部文档：`--help` 是自包含的，`models` 返回机器可读的 JSON，
+参数非法时 vgc 会在本地拒绝并说明取值范围，而不是把请求发出去等 API 报错。
+
 ## 三条铁律
 
 ### 1. 参考素材按位置对应
