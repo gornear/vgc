@@ -20,20 +20,25 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
+            platform: windows-x64
             binary: vgc.exe
           - os: ubuntu-latest
             rid: linux-x64
+            platform: linux-x64
             binary: vgc
           # Native AOT does not cross-compile well, so each arm64 target is
           # built on a native arm64 runner.
           - os: ubuntu-24.04-arm
             rid: linux-arm64
+            platform: linux-arm64
             binary: vgc
           - os: macos-latest
             rid: osx-arm64
+            platform: macos-arm64
             binary: vgc
           - os: macos-15-intel
             rid: osx-x64
+            platform: macos-x64
             binary: vgc
 
     steps:
@@ -55,31 +60,31 @@ jobs:
       - name: Publish (Native AOT)
         run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage
 
-      # Only the executable is published. The .dbg symbol file is larger than
-      # the binary and is of no use to a user.
+      # The .dbg symbol file is larger than the binary and is of no use to a
+      # user, so it is dropped before packaging.
       - name: Strip debug symbols
         shell: bash
         run: |
           rm -f ./stage/*.dbg ./stage/*.pdb
           ls -lh ./stage
 
-      # Every platform produces a file named vgc, so the release asset is
-      # renamed with its platform to keep the five downloads distinct.
-      - name: Rename for release
+      # The archive keeps the plain binary name, so extracting it always yields
+      # vgc (or vgc.exe on Windows). The platform lives in the archive name.
+      # 7z is used on every runner because all three images ship it, so the
+      # packaging step behaves the same everywhere.
+      - name: Package
         shell: bash
         run: |
-          if [ "${{ matrix.rid }}" = "win-x64" ]; then
-            mv ./stage/${{ matrix.binary }} "./stage/vgc-${{ matrix.rid }}.exe"
-          else
-            mv ./stage/${{ matrix.binary }} "./stage/vgc-${{ matrix.rid }}"
-          fi
-          ls -lh ./stage
+          cd ./stage
+          7z a "../vgc-${{ matrix.platform }}.zip" "${{ matrix.binary }}"
+          cd ..
+          ls -lh ./*.zip
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.rid }}
-          path: ./stage/vgc-${{ matrix.rid }}*
+          name: ${{ matrix.platform }}
+          path: vgc-${{ matrix.platform }}.zip
           if-no-files-found: error
 
   release:
