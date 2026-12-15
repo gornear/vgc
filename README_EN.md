@@ -288,9 +288,3 @@ is never reported as failed because of a network hiccup.
 already in the log. Recover it with `vgc log show --name <name>`, then query it
 with `vgc <provider> status <id>`.
 
-## Adding a model
-
-A new model (Seedance 2.6, 3.0) is one entry in the provider's model table plus,
-if the wire format changed, one provider class. The command tree, the option
-set, the log format, and the output envelope are shared, so an agent's existing
-calls keep working.

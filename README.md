@@ -268,7 +268,3 @@ vgc seedance25 t2v --prompt-file /tmp/prompt.txt --name scene01
 - 只要总超时（`timeout`）未到，就继续下一轮轮询
 
 **退出时任务不会丢失**：即使报错退出，任务 ID 已写入日志。可用 `vgc log show --name <name>` 找回，再用 `vgc <provider> status <id>` 查询。
-
-## 新增模型
-
-新增一个模型（Seedance 2.6、3.0）只需在服务商的模型表里加一条记录；若请求格式有变，再加一个 provider 类。命令树、选项集、日志格式、输出信封都是共享的，因此智能体已有的调用方式继续有效。
