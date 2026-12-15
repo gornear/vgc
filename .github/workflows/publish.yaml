@@ -21,25 +21,20 @@ jobs:
           - os: windows-latest
             rid: win-x64
             platform: windows-x64
-            binary: vgc.exe
+            executable_name: vgc.exe
           - os: ubuntu-latest
             rid: linux-x64
             platform: linux-x64
-            binary: vgc
-          # Native AOT does not cross-compile well, so each arm64 target is
+            executable_name: vgc
+          # Native AOT does not cross-compile well, so the arm64 target is
           # built on a native arm64 runner.
           - os: ubuntu-24.04-arm
             rid: linux-arm64
             platform: linux-arm64
-            binary: vgc
-          - os: macos-latest
-            rid: osx-arm64
-            platform: macos-arm64
-            binary: vgc
-          - os: macos-15-intel
-            rid: osx-x64
-            platform: macos-x64
-            binary: vgc
+            executable_name: vgc
+          # macOS is not built for now: .NET 11 Native AOT fails to link
+          # osx-x64 on the Intel runner (dotnet/runtime#136007), and osx-arm64
+          # alone would cover only part of the Mac audience.
 
     steps:
       - name: Checkout
@@ -76,7 +71,7 @@ jobs:
         shell: bash
         run: |
           cd ./stage
-          7z a -mx7 "../vgc-${{ matrix.platform }}.zip" "${{ matrix.binary }}"
+          7z a -mx7 "../vgc-${{ matrix.platform }}.zip" "${{ matrix.executable_name }}"
           cd ..
           ls -lh ./*.zip
 
