@@ -435,3 +435,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Agent instructions (local only, not shared)
+AGENTS.md
