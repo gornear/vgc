@@ -42,10 +42,22 @@ public sealed class HttpHelper : IDisposable
     /// Total attempts minus one. Comes from the config's <c>runtime.http_retries</c>.
     /// </param>
     public HttpHelper(int maxRetries = 5)
+        : this(null, maxRetries)
+    {
+    }
+
+    /// <param name="handler">
+    /// Test seam. When null, a real socket-backed handler is used.
+    /// </param>
+    public HttpHelper(HttpMessageHandler? handler, int maxRetries = 5)
     {
         _maxAttempts = Math.Clamp(maxRetries, 1, 10) + 1;
-        _http = new HttpClient { Timeout = RequestTimeout };
-        _downloadHttp = new HttpClient { Timeout = DownloadTimeout };
+        _http = handler is null
+            ? new HttpClient { Timeout = RequestTimeout }
+            : new HttpClient(handler) { Timeout = RequestTimeout };
+        _downloadHttp = handler is null
+            ? new HttpClient { Timeout = DownloadTimeout }
+            : new HttpClient(handler) { Timeout = DownloadTimeout };
     }
 
     /// <summary>
