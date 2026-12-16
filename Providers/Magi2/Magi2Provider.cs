@@ -84,6 +84,7 @@ public sealed class Magi2Provider : IVideoProvider
         var savedTo = videoUrl is null
             ? null
             : await DownloadAsync(http, videoUrl, request, config, ct);
+        var overwritten = savedTo is not null && request.Overwrite;
 
         return new GenerateResult
         {
@@ -94,6 +95,7 @@ public sealed class Magi2Provider : IVideoProvider
             Status = GetString(task, "status") ?? "succeeded",
             VideoUrl = videoUrl,
             SavedTo = savedTo,
+            Overwritten = overwritten,
             ApiUrl = baseUrl + GenerationsPath,
             Seed = GetInt(output, "seed"),
             Duration = GetInt(output, "duration") ?? body.Duration,
@@ -397,6 +399,7 @@ public sealed class Magi2Provider : IVideoProvider
         var savedTo = videoUrl is null
             ? null
             : await DownloadAsync(http, videoUrl, request with { OutputPath = outputPath }, config, ct);
+        var overwritten = savedTo is not null && request.Overwrite;
 
         return new GenerateResult
         {
@@ -407,6 +410,7 @@ public sealed class Magi2Provider : IVideoProvider
             Status = GetString(task, "status") ?? "succeeded",
             VideoUrl = videoUrl,
             SavedTo = savedTo,
+            Overwritten = overwritten,
             ApiUrl = baseUrl + GenerationsPath,
             Seed = GetInt(output, "seed"),
             Duration = GetInt(output, "duration"),
@@ -519,8 +523,7 @@ public sealed class Magi2Provider : IVideoProvider
             Directory.CreateDirectory(parent);
         }
 
-        var bytes = await http.DownloadAsync(videoUrl, ct);
-        await File.WriteAllBytesAsync(path, bytes, ct);
+        await http.DownloadToFileAsync(videoUrl, path, request.Overwrite, ct);
         return path;
     }
 

@@ -39,6 +39,7 @@ public static class GenerateCommand
         public required Option<bool> Watermark { get; init; }
         public required Option<string?> OutputFormat { get; init; }
         public required Option<string?> Output { get; init; }
+        public required Option<bool> NoOverwrite { get; init; }
         public required Option<bool> NoWait { get; init; }
         public required Option<int?> Timeout { get; init; }
         public required Option<double?> PollInterval { get; init; }
@@ -124,6 +125,10 @@ public static class GenerateCommand
             {
                 Description = "Where to save the video. Defaults to <output_dir>/<name>.mp4.",
             },
+            NoOverwrite = new Option<bool>("--no-overwrite")
+            {
+                Description = "Refuse to replace an existing output file instead of overwriting it.",
+            },
             NoWait = new Option<bool>("--no-wait")
             {
                 Description = "Return the task id immediately instead of waiting for the video.",
@@ -168,6 +173,7 @@ public static class GenerateCommand
         command.Options.Add(options.NoAudio);
         command.Options.Add(options.Watermark);
         command.Options.Add(options.Output);
+        command.Options.Add(options.NoOverwrite);
         command.Options.Add(options.NoWait);
         command.Options.Add(options.Timeout);
         command.Options.Add(options.PollInterval);
@@ -246,6 +252,7 @@ public static class GenerateCommand
             Watermark = parse.GetValue(options.Watermark) ? true : null,
             OutputFormat = parse.GetValue(options.OutputFormat),
             OutputPath = parse.GetValue(options.Output),
+            Overwrite = !parse.GetValue(options.NoOverwrite),
             NoWait = parse.GetValue(options.NoWait),
             TimeoutSeconds = parse.GetValue(options.Timeout) ?? 1800,
             PollIntervalSeconds = parse.GetValue(options.PollInterval) ?? 10.0,
@@ -370,6 +377,7 @@ public static class GenerateCommand
                 Status = result.Status,
                 VideoUrl = result.VideoUrl,
                 SavedTo = result.SavedTo,
+                Overwritten = result.Overwritten,
                 Seed = result.Seed,
                 Duration = result.Duration,
                 Resolution = result.Resolution,

@@ -40,6 +40,11 @@ public sealed class OutputEnvelope
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SavedTo { get; init; }
 
+    /// <summary>True when the download replaced an existing file.</summary>
+    [JsonPropertyName("overwritten")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Overwritten { get; init; }
+
     [JsonPropertyName("seed")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Seed { get; init; }

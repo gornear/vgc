@@ -124,6 +124,12 @@ public sealed record GenerateRequest
     /// <summary>Where to write the downloaded video. Null means the config default.</summary>
     public string? OutputPath { get; init; }
 
+    /// <summary>
+    /// Replace an existing output file. False means refuse and report
+    /// <c>OutputExists</c>.
+    /// </summary>
+    public bool Overwrite { get; init; } = true;
+
     /// <summary>Return the task id immediately instead of waiting.</summary>
     public bool NoWait { get; init; }
 
@@ -150,6 +156,9 @@ public sealed class GenerateResult
 
     public string? VideoUrl { get; init; }
     public string? SavedTo { get; init; }
+
+    /// <summary>True when the download replaced an existing file.</summary>
+    public bool? Overwritten { get; init; }
 
     /// <summary>The endpoint URL actually called, recorded verbatim in the log.</summary>
     public string? ApiUrl { get; init; }

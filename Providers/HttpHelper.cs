@@ -248,54 +248,112 @@ public sealed class HttpHelper : IDisposable
     }
 
     /// <summary>
-    /// Download a URL into memory, retrying transient failures. Uses a much
-    /// longer timeout than an API call, because a video can be large.
+    /// Stream a URL to <paramref name="destPath"/>, retrying transient
+    /// failures. The body is copied straight to a temp file and renamed on
+    /// success, so a large video never sits in memory and an interrupted
+    /// download leaves no partial file behind.
     /// </summary>
-    public async Task<byte[]> DownloadAsync(string url, CancellationToken ct)
+    /// <returns>True when an existing file was replaced.</returns>
+    public async Task<bool> DownloadToFileAsync(
+        string url,
+        string destPath,
+        bool overwrite,
+        CancellationToken ct)
     {
-        var attempt = 0;
-        while (true)
+        var existed = File.Exists(destPath);
+        if (existed && !overwrite)
         {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                using var response = await _downloadHttp.GetAsync(url, ct);
-                if (response.IsSuccessStatusCode)
-                {
-                    return await response.Content.ReadAsByteArrayAsync(ct);
-                }
+            throw new VgcException(
+                "OutputExists",
+                $"The output file already exists: {destPath}",
+                Core.ExitCode.Api,
+                "Pass a different --output, or drop --no-overwrite to replace it.");
+        }
 
-                var status = (int)response.StatusCode;
-                if (IsTransient(status) && attempt < _maxAttempts - 1)
-                {
-                    var retryAfter = GetRetryAfter(response);
-                    await BackoffAsync(attempt, retryAfter, ct);
-                    attempt++;
-                    continue;
-                }
-                throw VgcException.Network(
-                    $"Downloading the video from {url} returned HTTP {status}.");
-            }
-            catch (HttpRequestException ex)
+        var parent = Path.GetDirectoryName(destPath);
+        if (!string.IsNullOrEmpty(parent))
+        {
+            Directory.CreateDirectory(parent);
+        }
+
+        var temp = $"{destPath}.{Environment.ProcessId}-{Random.Shared.Next(1000, 9999)}.part";
+        var attempt = 0;
+        try
+        {
+            while (true)
             {
-                if (attempt < _maxAttempts - 1)
+                ct.ThrowIfCancellationRequested();
+                try
                 {
-                    await BackoffAsync(attempt, null, ct);
-                    attempt++;
-                    continue;
+                    using var response = await _downloadHttp.GetAsync(
+                        url, HttpCompletionOption.ResponseHeadersRead, ct);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        await using (var source = await response.Content.ReadAsStreamAsync(ct))
+                        await using (var target = new FileStream(
+                            temp, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 81920))
+                        {
+                            await source.CopyToAsync(target, ct);
+                        }
+                        File.Move(temp, destPath, overwrite: true);
+                        return existed;
+                    }
+
+                    var status = (int)response.StatusCode;
+                    if (IsTransient(status) && attempt < _maxAttempts - 1)
+                    {
+                        var retryAfter = GetRetryAfter(response);
+                        await BackoffAsync(attempt, retryAfter, ct);
+                        attempt++;
+                        continue;
+                    }
+
+                    throw VgcException.Network(
+                        $"Downloading the video from {url} returned HTTP {status}.");
                 }
-                throw VgcException.Network($"Could not download the video from {url}: {Describe(ex)}");
+                catch (HttpRequestException ex)
+                {
+                    if (attempt < _maxAttempts - 1)
+                    {
+                        await BackoffAsync(attempt, null, ct);
+                        attempt++;
+                        continue;
+                    }
+                    throw VgcException.Network($"Could not download the video from {url}: {Describe(ex)}");
+                }
+                catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    if (attempt < _maxAttempts - 1)
+                    {
+                        await BackoffAsync(attempt, null, ct);
+                        attempt++;
+                        continue;
+                    }
+                    throw VgcException.Timeout(
+                        $"Downloading the video from {url} timed out after {DownloadTimeout.TotalMinutes:0} minutes.");
+                }
+                catch (IOException ex)
+                {
+                    throw new VgcException(
+                        "OutputWriteFailed",
+                        $"Could not write the video to '{destPath}': {ex.Message}",
+                        Core.ExitCode.Api,
+                        "Check that the output directory exists, is writable, and has free space.");
+                }
             }
-            catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        }
+        finally
+        {
+            if (File.Exists(temp))
             {
-                if (attempt < _maxAttempts - 1)
+                try
                 {
-                    await BackoffAsync(attempt, null, ct);
-                    attempt++;
-                    continue;
+                    File.Delete(temp);
                 }
-                throw VgcException.Timeout(
-                    $"Downloading the video from {url} timed out after {DownloadTimeout.TotalMinutes:0} minutes.");
+                catch (IOException)
+                {
+                    // Best effort; a leftover .part file is harmless.
+                }
             }
         }
     }
