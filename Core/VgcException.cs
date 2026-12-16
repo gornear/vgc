@@ -23,6 +23,12 @@ public sealed class VgcException : Exception
     /// </summary>
     public int? HttpStatus { get; init; }
 
+    /// <summary>
+    /// The provider task id, when the failure happened after a task was
+    /// created. The log records it so an interrupted run stays recoverable.
+    /// </summary>
+    public string? TaskId { get; init; }
+
     public VgcException(string code, string message, int exitCode, string? hint = null)
         : base(message)
     {
