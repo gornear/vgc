@@ -17,14 +17,14 @@ namespace Vgc.Providers.Seedance;
 /// positionally (<c>@image1</c>, <c>@video1</c>, <c>@audio1</c>), and Ark
 /// carries no numbering of its own, so array position is the only mapping.
 /// </summary>
-public sealed class SeedanceProvider : IVideoProvider
+public sealed class SeedanceProvider : ProviderBase
 {
     private const string TasksPath = "/contents/generations/tasks";
 
-    public string Name => "seedance";
-    public string Description => "Volcengine Ark Seedance 2.5 / 2.0 video generation.";
+    public override string Name => "seedance";
+    public override string Description => "Volcengine Ark Seedance 2.5 / 2.0 video generation.";
 
-    public IReadOnlyList<GenerationMode> SupportedModes =>
+    public override IReadOnlyList<GenerationMode> SupportedModes =>
     [
         GenerationMode.T2v,
         GenerationMode.I2v,
@@ -33,82 +33,67 @@ public sealed class SeedanceProvider : IVideoProvider
         GenerationMode.Extend,
     ];
 
-    public IReadOnlyList<ModelInfo> Models => SeedanceModels.All;
+    public override IReadOnlyList<ModelInfo> Models => SeedanceModels.All;
 
-    public bool SupportsCancel => true;
+    public override bool SupportsCancel => true;
 
-    public async Task<GenerateResult> GenerateAsync(
-        GenerateRequest request,
-        VgcConfig config,
-        CancellationToken ct)
-    {
-        var cfg = config.Providers.Seedance;
-        var apiKey = RequireApiKey(cfg.ApiKey);
-        var model = SeedanceModels.Find(request.Model ?? cfg.Defaults.Model);
+    public override string BaseUrl(VgcConfig config) => config.Providers.Seedance.BaseUrl.TrimEnd('/');
 
-        var body = await BuildBodyAsync(request, model, config, ct);
-        var baseUrl = cfg.BaseUrl.TrimEnd('/');
+    protected override IReadOnlyList<string> SuccessStatuses => ["succeeded"];
 
-        using var http = new HttpHelper(config.Runtime.HttpRetries);
-        var started = DateTime.UtcNow;
+    protected override IReadOnlyList<string> FailureStatuses => ["failed", "cancelled", "expired"];
 
-        var createDoc = await http.SendJsonAsync(
-            HttpMethod.Post, baseUrl + TasksPath, apiKey, body,
-            ProviderJsonContext.Default.SeedanceRequest, retryable: false, ct);
-
-        var taskId = GetString(createDoc.RootElement, "id")
-            ?? throw VgcException.Api("MissingTaskId", "The create-task response had no id.");
-
-        if (request.NoWait)
-        {
-            return new GenerateResult
-            {
-                Provider = Name,
-                Mode = request.Mode.ToCliName(),
-                Name = request.Name,
-                TaskId = taskId,
-                Status = "queued",
-                ApiUrl = baseUrl + TasksPath,
-                Resolution = body.Resolution,
-                Ratio = body.Ratio,
-                Duration = body.Duration,
-            };
-        }
-
-        var task = await PollAsync(http, baseUrl, apiKey, taskId, request, ct);
-        var elapsed = (DateTime.UtcNow - started).TotalSeconds;
-
-        var videoUrl = ExtractVideoUrl(task);
-        var seed = GetInt(task, "seed");
-        var savedTo = videoUrl is null
-            ? null
-            : await DownloadAsync(http, videoUrl, request, config, ct);
-        var overwritten = savedTo is not null && request.Overwrite;
-
-        return new GenerateResult
-        {
-            Provider = Name,
-            Mode = request.Mode.ToCliName(),
-            Name = request.Name,
-            TaskId = taskId,
-            Status = GetString(task, "status") ?? "succeeded",
-            VideoUrl = videoUrl,
-            SavedTo = savedTo,
-            Overwritten = overwritten,
-            ApiUrl = baseUrl + TasksPath,
-            Seed = seed,
-            Duration = body.Duration,
-            Resolution = body.Resolution,
-            Ratio = body.Ratio,
-            ElapsedSeconds = elapsed,
-        };
-    }
 
     /// <summary>
     /// Build the Ark request body. Parameters a model does not support are
     /// dropped rather than sent, because Ark validates strictly and rejects
     /// unknown or inapplicable fields.
     /// </summary>
+    protected override async Task<Submission> SubmitCoreAsync(
+        GenerateRequest request, VgcConfig config, CancellationToken ct)
+    {
+        var cfg = config.Providers.Seedance;
+        var apiKey = RequireApiKey(cfg.ApiKey);
+        var model = SeedanceModels.Find(request.Model ?? cfg.Defaults.Model);
+        var body = await BuildBodyAsync(request, model, config, ct);
+        var baseUrl = BaseUrl(config);
+        using var http = new HttpHelper(config.Runtime.HttpRetries);
+        var createDoc = await http.SendJsonAsync(
+            HttpMethod.Post, baseUrl + TasksPath, apiKey, body,
+            ProviderJsonContext.Default.SeedanceRequest, retryable: false, ct);
+        var taskId = GetString(createDoc.RootElement, "id")
+            ?? throw VgcException.Api("MissingTaskId", "The create-task response had no id.");
+        return new Submission
+        {
+            TaskId = taskId,
+            ApiUrl = baseUrl + TasksPath,
+            Provider = Name,
+            Mode = request.Mode.ToCliName(),
+            Name = request.Name,
+        };
+    }
+
+    protected override async Task<PollState> QueryCoreAsync(
+        string taskId, VgcConfig config, CancellationToken ct)
+    {
+        var cfg = config.Providers.Seedance;
+        var apiKey = RequireApiKey(cfg.ApiKey);
+        using var http = new HttpHelper(config.Runtime.HttpRetries);
+        var doc = await http.SendJsonAsync(
+            HttpMethod.Get, $"{BaseUrl(config)}{TasksPath}/{taskId}", apiKey, retryable: false, ct);
+        var root = doc.RootElement;
+        return new PollState
+        {
+            Status = GetString(root, "status") ?? "unknown",
+            VideoUrl = ExtractVideoUrl(root),
+            Error = ExtractError(root),
+            Seed = GetInt(root, "seed"),
+            Duration = GetInt(root, "duration"),
+            Resolution = GetString(root, "resolution"),
+            Ratio = GetString(root, "ratio"),
+        };
+    }
+
     private async Task<SeedanceRequest> BuildBodyAsync(
         GenerateRequest request,
         ModelInfo model,
@@ -167,9 +152,9 @@ public sealed class SeedanceProvider : IVideoProvider
         var resolution = request.Resolution ?? config.Providers.Seedance.Defaults.Resolution;
         var ratio = request.Ratio ?? config.Providers.Seedance.Defaults.Ratio;
 
-        ValidateDuration(duration, model);
-        resolution = ValidateResolution(resolution, model);
-        ratio = ValidateRatio(ratio, model);
+        ModelValidator.ValidateDuration(duration, model);
+        resolution = ModelValidator.ValidateResolution(resolution, model);
+        ratio = ModelValidator.ValidateRatio(ratio, model);
 
         var body = new SeedanceRequest
         {
@@ -244,7 +229,7 @@ public sealed class SeedanceProvider : IVideoProvider
     /// Ark accepts only a public URL or an <c>asset://</c> id, so a local video
     /// is refused with both ways forward.
     /// </summary>
-    public Task<string> ResolveMediaAsync(MediaRef media, VgcConfig config, CancellationToken ct)
+    public override Task<string> ResolveMediaAsync(MediaRef media, VgcConfig config, CancellationToken ct)
     {
         if (MediaResolver.IsReference(media.Value))
         {
@@ -264,7 +249,7 @@ public sealed class SeedanceProvider : IVideoProvider
         return Task.FromResult(MediaResolver.ToDataUrl(data, mime));
     }
 
-    public async Task<TaskStatusInfo> GetTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
+    public override async Task<TaskStatusInfo> GetTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
         var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
@@ -289,7 +274,7 @@ public sealed class SeedanceProvider : IVideoProvider
         };
     }
 
-    public async Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
+    public override async Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
         var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
@@ -300,57 +285,6 @@ public sealed class SeedanceProvider : IVideoProvider
             HttpMethod.Delete, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: false, ct);
     }
 
-    public async Task<GenerateResult> WaitAndDownloadAsync(
-        string taskId,
-        string name,
-        string? outputPath,
-        int timeoutSeconds,
-        double pollIntervalSeconds,
-        VgcConfig config,
-        CancellationToken ct)
-    {
-        var cfg = config.Providers.Seedance;
-        var apiKey = RequireApiKey(cfg.ApiKey);
-        var baseUrl = cfg.BaseUrl.TrimEnd('/');
-
-        using var http = new HttpHelper(config.Runtime.HttpRetries);
-        var started = DateTime.UtcNow;
-
-        var request = new GenerateRequest
-        {
-            Provider = Name,
-            Mode = GenerationMode.T2v,
-            Name = name,
-            TimeoutSeconds = timeoutSeconds,
-            PollIntervalSeconds = pollIntervalSeconds,
-            PollFailures = config.Runtime.PollFailures,
-        };
-
-        var task = await PollAsync(http, baseUrl, apiKey, taskId, request, ct);
-        var elapsed = (DateTime.UtcNow - started).TotalSeconds;
-        var videoUrl = ExtractVideoUrl(task);
-        var savedTo = videoUrl is null
-            ? null
-            : await DownloadAsync(http, videoUrl, request with { OutputPath = outputPath }, config, ct);
-        var overwritten = savedTo is not null && request.Overwrite;
-
-        return new GenerateResult
-        {
-            Provider = Name,
-            Mode = "wait",
-            Name = name,
-            TaskId = taskId,
-            Status = GetString(task, "status") ?? "succeeded",
-            VideoUrl = videoUrl,
-            SavedTo = savedTo,
-            Overwritten = overwritten,
-            Seed = GetInt(task, "seed"),
-            Duration = GetInt(task, "duration"),
-            Resolution = GetString(task, "resolution"),
-            Ratio = GetString(task, "ratio"),
-            ElapsedSeconds = elapsed,
-        };
-    }
 
     /// <summary>
     /// Turn a draft task into a 1080p final video.
@@ -371,11 +305,9 @@ public sealed class SeedanceProvider : IVideoProvider
     {
         var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
-        var baseUrl = cfg.BaseUrl.TrimEnd('/');
+        var baseUrl = BaseUrl(config);
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
-        var started = DateTime.UtcNow;
-
         var body = new SeedanceDraftRequest { DraftTaskId = draftTaskId };
         var createDoc = await http.SendJsonAsync(
             HttpMethod.Post, $"{baseUrl}{TasksPath}/draft", apiKey, body,
@@ -384,52 +316,26 @@ public sealed class SeedanceProvider : IVideoProvider
         var taskId = GetString(createDoc.RootElement, "id")
             ?? throw VgcException.Api("MissingTaskId", "The draft-to-video response had no id.");
 
-        if (noWait)
-        {
-            return new GenerateResult
-            {
-                Provider = Name,
-                Mode = "draft-to-video",
-                Name = name,
-                TaskId = taskId,
-                Status = "queued",
-            };
-        }
-
         var request = new GenerateRequest
         {
             Provider = Name,
             Mode = GenerationMode.T2v,
             Name = name,
+            OutputPath = outputPath,
+            NoWait = noWait,
             TimeoutSeconds = timeoutSeconds,
             PollIntervalSeconds = pollIntervalSeconds,
             PollFailures = config.Runtime.PollFailures,
         };
-
-        var task = await PollAsync(http, baseUrl, apiKey, taskId, request, ct);
-        var elapsed = (DateTime.UtcNow - started).TotalSeconds;
-        var videoUrl = ExtractVideoUrl(task);
-        var savedTo = videoUrl is null
-            ? null
-            : await DownloadAsync(http, videoUrl, request with { OutputPath = outputPath }, config, ct);
-        var overwritten = savedTo is not null && request.Overwrite;
-
-        return new GenerateResult
+        var submission = new Submission
         {
+            TaskId = taskId,
+            ApiUrl = $"{baseUrl}{TasksPath}/draft",
             Provider = Name,
             Mode = "draft-to-video",
             Name = name,
-            TaskId = taskId,
-            Status = GetString(task, "status") ?? "succeeded",
-            VideoUrl = videoUrl,
-            SavedTo = savedTo,
-            Overwritten = overwritten,
-            Seed = GetInt(task, "seed"),
-            Duration = GetInt(task, "duration"),
-            Resolution = GetString(task, "resolution"),
-            Ratio = GetString(task, "ratio"),
-            ElapsedSeconds = elapsed,
         };
+        return await CompleteAsync(submission, request, config, ct);
     }
 
     /// <summary>
@@ -440,105 +346,7 @@ public sealed class SeedanceProvider : IVideoProvider
     /// keeps the total time to give up at roughly poll_failures times the
     /// interval, instead of multiplying it by the per-request retry budget.
     /// </summary>
-    private async Task<JsonElement> PollAsync(
-        HttpHelper http,
-        string baseUrl,
-        string apiKey,
-        string taskId,
-        GenerateRequest request,
-        CancellationToken ct)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(request.TimeoutSeconds);
-        var interval = TimeSpan.FromSeconds(request.PollIntervalSeconds);
-        var consecutiveFailures = 0;
-        string? lastStatus = null;
 
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            JsonElement root;
-            try
-            {
-                var doc = await http.SendJsonAsync(
-                    HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: false, ct);
-                root = doc.RootElement.Clone();
-                consecutiveFailures = 0;
-            }
-            catch (VgcException ex) when (Polling.IsTransientFailure(ex))
-            {
-                // A poll that fails must not kill a task that is still
-                // generating. Keep polling until the deadline, but give up
-                // after a run of failures so a dead endpoint does not spin.
-                consecutiveFailures++;
-                if (consecutiveFailures > request.PollFailures)
-                {
-                    throw VgcException.Network(
-                        $"Task {taskId} could not be polled after {consecutiveFailures} consecutive failures: {ex.Message}",
-                        $"The task may still be running. Query it later with 'vgc seedance status {taskId}'.");
-                }
-                if (DateTime.UtcNow >= deadline)
-                {
-                    throw VgcException.Timeout(
-                        $"Task {taskId} did not finish within {request.TimeoutSeconds}s (last status: {lastStatus ?? "unknown"}).",
-                        $"The task may still be running. Query it later with 'vgc seedance status {taskId}'.");
-                }
-                Cli.Output.Progress(
-                    $"[seedance] poll failed ({consecutiveFailures}/{request.PollFailures}), retrying: {ex.Message}");
-                await Task.Delay(interval, ct);
-                continue;
-            }
-
-            var status = GetString(root, "status") ?? "unknown";
-            lastStatus = status;
-
-            switch (status)
-            {
-                case "succeeded":
-                    return root;
-                case "failed":
-                case "cancelled":
-                case "expired":
-                    throw VgcException.TaskFailed(
-                        $"Task {taskId} ended with status '{status}': {ExtractError(root) ?? "no detail"}");
-            }
-
-            if (DateTime.UtcNow >= deadline)
-            {
-                throw VgcException.Timeout(
-                    $"Task {taskId} did not finish within {request.TimeoutSeconds}s (last status: {status}).",
-                    $"The task may still be running. Query it later with 'vgc seedance status {taskId}'.");
-            }
-
-            Cli.Output.Progress($"[seedance] task {taskId} status={status}");
-            await Task.Delay(interval, ct);
-        }
-    }
-
-    private static async Task<string?> DownloadAsync(
-        HttpHelper http,
-        string videoUrl,
-        GenerateRequest request,
-        VgcConfig config,
-        CancellationToken ct)
-    {
-        var dir = ConfigLoader.ResolveOutputDir(config, null);
-        var fileName = request.OutputPath is not null
-            ? Path.GetFileName(request.OutputPath)
-            : $"{Logging.TaskLogger.SanitizeName(request.Name)}.mp4";
-        var path = request.OutputPath is not null
-            ? Path.GetFullPath(request.OutputPath)
-            : Path.Combine(dir, fileName);
-
-        var parent = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(parent))
-        {
-            Directory.CreateDirectory(parent);
-        }
-
-        await http.DownloadToFileAsync(videoUrl, path, request.Overwrite, ct);
-        return path;
-    }
 
     private static string? ExtractVideoUrl(JsonElement task)
     {
@@ -552,7 +360,7 @@ public sealed class SeedanceProvider : IVideoProvider
         return null;
     }
 
-    private static string? ExtractError(JsonElement task)
+    protected override string? ExtractError(JsonElement task)
     {
         if (task.TryGetProperty("error", out var error))
         {
@@ -582,19 +390,6 @@ public sealed class SeedanceProvider : IVideoProvider
         return apiKey;
     }
 
-    private static void ValidateDuration(int duration, ModelInfo model)
-    {
-        if (duration == -1)
-        {
-            return;
-        }
-        if (duration < model.DurationMin || duration > model.DurationMax)
-        {
-            throw VgcException.Usage(
-                $"Duration {duration}s is out of range for {model.Key} "
-                + $"({model.DurationMin}-{model.DurationMax}s, or -1 to let the model decide).");
-        }
-    }
 
     /// <summary>
     /// Return the model's canonical spelling of a resolution, or throw when the
@@ -605,31 +400,7 @@ public sealed class SeedanceProvider : IVideoProvider
     /// lowercase and Bailian wants uppercase, and sending the wrong one is
     /// rejected.
     /// </summary>
-    private static string ValidateResolution(string resolution, ModelInfo model)
-    {
-        var canonical = model.Resolutions.FirstOrDefault(
-            r => string.Equals(r, resolution, StringComparison.OrdinalIgnoreCase));
-        if (canonical is null)
-        {
-            throw VgcException.Usage(
-                $"Resolution '{resolution}' is not supported by {model.Key}. "
-                + $"Available: {string.Join(", ", model.Resolutions)}.");
-        }
-        return canonical;
-    }
 
-    private static string ValidateRatio(string ratio, ModelInfo model)
-    {
-        var canonical = model.Ratios.FirstOrDefault(
-            r => string.Equals(r, ratio, StringComparison.OrdinalIgnoreCase));
-        if (canonical is null)
-        {
-            throw VgcException.Usage(
-                $"Ratio '{ratio}' is not supported by {model.Key}. "
-                + $"Available: {string.Join(", ", model.Ratios)}.");
-        }
-        return canonical;
-    }
 
     private static string? GetString(JsonElement element, string name)
     {

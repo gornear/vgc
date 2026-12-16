@@ -353,7 +353,9 @@ public static class GenerateCommand
 
         try
         {
-            var result = await provider.GenerateAsync(request, config, ct);
+            var baseProvider = (ProviderBase)provider;
+            var submission = await baseProvider.SubmitAsync(request, config, ct);
+            var result = await baseProvider.CompleteAsync(submission, request, config, ct);
             string? logPath = null;
             string? logError = null;
             try
@@ -391,22 +393,10 @@ public static class GenerateCommand
         {
             // A failed run is still worth a log entry: the task id may exist
             // even when the wait timed out, and the agent needs it.
-            WriteLog(logDir, request, null, ex.Message, ex.ApiUrl ?? ProviderBaseUrl(config, request.Provider));
+            WriteLog(logDir, request, null, ex.Message, ex.ApiUrl ?? provider.BaseUrl(config));
             return Output.Failure(ex);
         }
     }
-
-    /// <summary>
-    /// The configured endpoint for a provider, used to record which URL a
-    /// failed run targeted.
-    /// </summary>
-    private static string? ProviderBaseUrl(VgcConfig config, string provider) => provider switch
-    {
-        "seedance" => config.Providers.Seedance.BaseUrl,
-        "happywan" => config.Providers.HappyWan.BaseUrl,
-        "magi2" => config.Providers.Magi2.BaseUrl,
-        _ => null,
-    };
 
     private static string WriteLog(
         string logDir,

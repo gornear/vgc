@@ -19,89 +19,75 @@ namespace Vgc.Providers.Magi2;
 /// downloads retry, while create and upload never do, because a resend would
 /// create a duplicate task or asset.
 /// </summary>
-public sealed class Magi2Provider : IVideoProvider
+public sealed class Magi2Provider : ProviderBase
 {
     private const string GenerationsPath = "/v2/generations";
     private const string AssetsPath = "/v1/assets";
     private const string BalancePath = "/v1/balance";
 
-    public string Name => "magi2";
-    public string Description => "Sand AI magi-2 video generation.";
+    public override string Name => "magi2";
+    public override string Description => "Sand AI magi-2 video generation.";
 
-    public IReadOnlyList<GenerationMode> SupportedModes =>
+    public override IReadOnlyList<GenerationMode> SupportedModes =>
     [
         GenerationMode.T2v,
         GenerationMode.R2v,
     ];
 
-    public IReadOnlyList<ModelInfo> Models => Magi2Models.All;
+    public override IReadOnlyList<ModelInfo> Models => Magi2Models.All;
 
     // Sand AI exposes no cancel endpoint.
-    public bool SupportsCancel => false;
+    public override bool SupportsCancel => false;
 
-    public async Task<GenerateResult> GenerateAsync(
-        GenerateRequest request,
-        VgcConfig config,
-        CancellationToken ct)
+    public override string BaseUrl(VgcConfig config) => config.Providers.Magi2.BaseUrl.TrimEnd('/');
+
+    protected override IReadOnlyList<string> SuccessStatuses => ["succeeded"];
+
+    protected override IReadOnlyList<string> FailureStatuses => ["failed", "canceled"];
+
+
+    protected override async Task<Submission> SubmitCoreAsync(
+        GenerateRequest request, VgcConfig config, CancellationToken ct)
     {
         var cfg = config.Providers.Magi2;
         var apiKey = RequireApiKey(cfg.ApiKey);
         var model = Magi2Models.Find(request.Model ?? cfg.Defaults.Model);
-        var baseUrl = cfg.BaseUrl.TrimEnd('/');
-
+        var baseUrl = BaseUrl(config);
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var body = await BuildBodyAsync(request, model, config, http, apiKey, baseUrl, ct);
-
-        var started = DateTime.UtcNow;
         var createDoc = await http.SendJsonAsync(
             HttpMethod.Post, baseUrl + GenerationsPath, apiKey, body,
             ProviderJsonContext.Default.Magi2Request, retryable: false, ct);
-
         var taskId = ExtractTaskId(createDoc.RootElement)
             ?? throw VgcException.Api("MissingTaskId", "The create-generation response had no task id.");
-
-        if (request.NoWait)
+        return new Submission
         {
-            return new GenerateResult
-            {
-                Provider = Name,
-                Mode = request.Mode.ToCliName(),
-                Name = request.Name,
-                TaskId = taskId,
-                Status = "queued",
-                ApiUrl = baseUrl + GenerationsPath,
-                Resolution = body.Resolution,
-                Ratio = body.AspectRatio,
-                Duration = body.Duration,
-            };
-        }
-
-        var task = await PollAsync(http, baseUrl, apiKey, taskId, request, ct);
-        var elapsed = (DateTime.UtcNow - started).TotalSeconds;
-
-        var output = task.TryGetProperty("output", out var o) ? o : task;
-        var videoUrl = GetString(output, "videoUrl");
-        var savedTo = videoUrl is null
-            ? null
-            : await DownloadAsync(http, videoUrl, request, config, ct);
-        var overwritten = savedTo is not null && request.Overwrite;
-
-        return new GenerateResult
-        {
+            TaskId = taskId,
+            ApiUrl = baseUrl + GenerationsPath,
             Provider = Name,
             Mode = request.Mode.ToCliName(),
             Name = request.Name,
-            TaskId = taskId,
-            Status = GetString(task, "status") ?? "succeeded",
-            VideoUrl = videoUrl,
-            SavedTo = savedTo,
-            Overwritten = overwritten,
-            ApiUrl = baseUrl + GenerationsPath,
-            Seed = GetInt(output, "seed"),
-            Duration = GetInt(output, "duration") ?? body.Duration,
-            Resolution = GetString(output, "resolution") ?? body.Resolution,
-            Ratio = GetString(output, "aspectRatio") ?? body.AspectRatio,
-            ElapsedSeconds = elapsed,
+        };
+    }
+
+    protected override async Task<PollState> QueryCoreAsync(
+        string taskId, VgcConfig config, CancellationToken ct)
+    {
+        var cfg = config.Providers.Magi2;
+        var apiKey = RequireApiKey(cfg.ApiKey);
+        using var http = new HttpHelper(config.Runtime.HttpRetries);
+        var doc = await http.SendJsonAsync(
+            HttpMethod.Get, $"{BaseUrl(config)}{GenerationsPath}/{taskId}", apiKey, retryable: false, ct);
+        var root = doc.RootElement;
+        return new PollState
+        {
+            Status = GetString(root, "status") ?? "unknown",
+            VideoUrl = ExtractVideoUrl(root),
+            Error = ExtractError(root),
+            Seed = GetInt(root, "seed"),
+            Duration = GetInt(root, "duration"),
+            Resolution = GetString(root, "resolution"),
+            Ratio = GetString(root, "ratio"),
         };
     }
 
@@ -139,9 +125,9 @@ public sealed class Magi2Provider : IVideoProvider
         var resolution = request.Resolution ?? config.Providers.Magi2.Defaults.Resolution;
         var ratio = request.Ratio ?? config.Providers.Magi2.Defaults.Ratio;
 
-        ValidateDuration(duration, model);
-        resolution = ValidateResolution(resolution, model);
-        ratio = ValidateRatio(ratio, model);
+        ModelValidator.ValidateDuration(duration, model);
+        resolution = ModelValidator.ValidateResolution(resolution, model);
+        ratio = ModelValidator.ValidateRatio(ratio, model);
 
         var body = new Magi2Request
         {
@@ -260,7 +246,7 @@ public sealed class Magi2Provider : IVideoProvider
     /// passes through; a local file is uploaded and returned as
     /// <c>asset://&lt;id&gt;</c>.
     /// </summary>
-    public async Task<string> ResolveMediaAsync(MediaRef media, VgcConfig config, CancellationToken ct)
+    public override async Task<string> ResolveMediaAsync(MediaRef media, VgcConfig config, CancellationToken ct)
     {
         if (MediaResolver.IsReference(media.Value))
         {
@@ -331,7 +317,7 @@ public sealed class Magi2Provider : IVideoProvider
         };
     }
 
-    public async Task<TaskStatusInfo> GetTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
+    public override async Task<TaskStatusInfo> GetTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
         var cfg = config.Providers.Magi2;
         var apiKey = RequireApiKey(cfg.ApiKey);
@@ -357,7 +343,7 @@ public sealed class Magi2Provider : IVideoProvider
         };
     }
 
-    public Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
+    public override Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
         // Never reached: SupportsCancel is false, so the verb is not registered
         // and the task command rejects the call before it gets here.
@@ -366,59 +352,6 @@ public sealed class Magi2Provider : IVideoProvider
             "A submitted magi2 task runs to completion. Query it with 'vgc magi2 status <id>'.");
     }
 
-    public async Task<GenerateResult> WaitAndDownloadAsync(
-        string taskId,
-        string name,
-        string? outputPath,
-        int timeoutSeconds,
-        double pollIntervalSeconds,
-        VgcConfig config,
-        CancellationToken ct)
-    {
-        var cfg = config.Providers.Magi2;
-        var apiKey = RequireApiKey(cfg.ApiKey);
-        var baseUrl = cfg.BaseUrl.TrimEnd('/');
-
-        using var http = new HttpHelper(config.Runtime.HttpRetries);
-        var started = DateTime.UtcNow;
-
-        var request = new GenerateRequest
-        {
-            Provider = Name,
-            Mode = GenerationMode.T2v,
-            Name = name,
-            TimeoutSeconds = timeoutSeconds,
-            PollIntervalSeconds = pollIntervalSeconds,
-            PollFailures = config.Runtime.PollFailures,
-        };
-
-        var task = await PollAsync(http, baseUrl, apiKey, taskId, request, ct);
-        var elapsed = (DateTime.UtcNow - started).TotalSeconds;
-        var output = task.TryGetProperty("output", out var o) ? o : task;
-        var videoUrl = GetString(output, "videoUrl");
-        var savedTo = videoUrl is null
-            ? null
-            : await DownloadAsync(http, videoUrl, request with { OutputPath = outputPath }, config, ct);
-        var overwritten = savedTo is not null && request.Overwrite;
-
-        return new GenerateResult
-        {
-            Provider = Name,
-            Mode = "wait",
-            Name = name,
-            TaskId = taskId,
-            Status = GetString(task, "status") ?? "succeeded",
-            VideoUrl = videoUrl,
-            SavedTo = savedTo,
-            Overwritten = overwritten,
-            ApiUrl = baseUrl + GenerationsPath,
-            Seed = GetInt(output, "seed"),
-            Duration = GetInt(output, "duration"),
-            Resolution = GetString(output, "resolution"),
-            Ratio = GetString(output, "aspectRatio"),
-            ElapsedSeconds = elapsed,
-        };
-    }
 
     /// <summary>
     /// Poll a task until it reaches a terminal state.
@@ -428,111 +361,20 @@ public sealed class Magi2Provider : IVideoProvider
     /// keeps the total time to give up at roughly poll_failures times the
     /// interval, instead of multiplying it by the per-request retry budget.
     /// </summary>
-    private async Task<JsonElement> PollAsync(
-        HttpHelper http,
-        string baseUrl,
-        string apiKey,
-        string taskId,
-        GenerateRequest request,
-        CancellationToken ct)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(request.TimeoutSeconds);
-        var interval = TimeSpan.FromSeconds(request.PollIntervalSeconds);
-        var consecutiveFailures = 0;
-        string? lastStatus = null;
 
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            JsonElement root;
-            try
-            {
-                var doc = await http.SendJsonAsync(
-                    HttpMethod.Get, $"{baseUrl}{GenerationsPath}/{taskId}", apiKey, retryable: false, ct);
-                root = doc.RootElement.Clone();
-                consecutiveFailures = 0;
-            }
-            catch (VgcException ex) when (Polling.IsTransientFailure(ex))
-            {
-                // A poll that fails must not kill a task that is still
-                // generating. Keep polling until the deadline, but give up
-                // after a run of failures so a dead endpoint does not spin.
-                consecutiveFailures++;
-                if (consecutiveFailures > request.PollFailures)
-                {
-                    throw VgcException.Network(
-                        $"Task {taskId} could not be polled after {consecutiveFailures} consecutive failures: {ex.Message}",
-                        $"The task may still be running. Query it later with 'vgc magi2 status {taskId}'.");
-                }
-                if (DateTime.UtcNow >= deadline)
-                {
-                    throw VgcException.Timeout(
-                        $"Task {taskId} did not finish within {request.TimeoutSeconds}s (last status: {lastStatus ?? "unknown"}).",
-                        $"The task may still be running. Query it later with 'vgc magi2 status {taskId}'.");
-                }
-                Cli.Output.Progress(
-                    $"[magi2] poll failed ({consecutiveFailures}/{request.PollFailures}), retrying: {ex.Message}");
-                await Task.Delay(interval, ct);
-                continue;
-            }
-
-            var status = GetString(root, "status") ?? "unknown";
-            lastStatus = status;
-
-            switch (status)
-            {
-                case "succeeded":
-                    return root;
-                case "failed":
-                case "canceled":
-                    throw VgcException.TaskFailed(
-                        $"Task {taskId} ended with status '{status}': {ExtractError(root) ?? "no detail"}");
-            }
-
-            if (DateTime.UtcNow >= deadline)
-            {
-                throw VgcException.Timeout(
-                    $"Task {taskId} did not finish within {request.TimeoutSeconds}s (last status: {status}).",
-                    $"The task may still be running. Query it later with 'vgc magi2 status {taskId}'.");
-            }
-
-            Cli.Output.Progress($"[magi2] task {taskId} status={status}");
-            await Task.Delay(interval, ct);
-        }
-    }
-
-    private static async Task<string?> DownloadAsync(
-        HttpHelper http,
-        string videoUrl,
-        GenerateRequest request,
-        VgcConfig config,
-        CancellationToken ct)
-    {
-        var dir = ConfigLoader.ResolveOutputDir(config, null);
-        var fileName = request.OutputPath is not null
-            ? Path.GetFileName(request.OutputPath)
-            : $"{Logging.TaskLogger.SanitizeName(request.Name)}.mp4";
-        var path = request.OutputPath is not null
-            ? Path.GetFullPath(request.OutputPath)
-            : Path.Combine(dir, fileName);
-
-        var parent = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(parent))
-        {
-            Directory.CreateDirectory(parent);
-        }
-
-        await http.DownloadToFileAsync(videoUrl, path, request.Overwrite, ct);
-        return path;
-    }
 
     private static string? ExtractTaskId(JsonElement root)
     {
         return GetString(root, "taskId") ?? GetString(root, "id");
     }
 
-    private static string? ExtractError(JsonElement root)
+    private static string? ExtractVideoUrl(JsonElement root)
+    {
+        var output = root.TryGetProperty("output", out var o) ? o : root;
+        return GetString(output, "videoUrl") ?? GetString(output, "video_url");
+    }
+
+    protected override string? ExtractError(JsonElement root)
     {
         if (root.TryGetProperty("error", out var error))
         {
@@ -562,19 +404,6 @@ public sealed class Magi2Provider : IVideoProvider
         return apiKey;
     }
 
-    private static void ValidateDuration(int duration, ModelInfo model)
-    {
-        if (duration == -1)
-        {
-            return;
-        }
-        if (duration < model.DurationMin || duration > model.DurationMax)
-        {
-            throw VgcException.Usage(
-                $"Duration {duration}s is out of range for {model.Key} "
-                + $"({model.DurationMin}-{model.DurationMax}s).");
-        }
-    }
 
     /// <summary>
     /// Return the model's canonical spelling of a resolution, or throw when the
@@ -585,31 +414,7 @@ public sealed class Magi2Provider : IVideoProvider
     /// uppercase and the others want lowercase, and sending the wrong one is
     /// rejected.
     /// </summary>
-    private static string ValidateResolution(string resolution, ModelInfo model)
-    {
-        var canonical = model.Resolutions.FirstOrDefault(
-            r => string.Equals(r, resolution, StringComparison.OrdinalIgnoreCase));
-        if (canonical is null)
-        {
-            throw VgcException.Usage(
-                $"Resolution '{resolution}' is not supported by {model.Key}. "
-                + $"Available: {string.Join(", ", model.Resolutions)}.");
-        }
-        return canonical;
-    }
 
-    private static string ValidateRatio(string ratio, ModelInfo model)
-    {
-        var canonical = model.Ratios.FirstOrDefault(
-            r => string.Equals(r, ratio, StringComparison.OrdinalIgnoreCase));
-        if (canonical is null)
-        {
-            throw VgcException.Usage(
-                $"Ratio '{ratio}' is not supported by {model.Key}. "
-                + $"Available: {string.Join(", ", model.Ratios)}.");
-        }
-        return canonical;
-    }
 
     private static string? GetString(JsonElement element, string name)
     {

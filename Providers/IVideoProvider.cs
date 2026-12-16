@@ -46,6 +46,9 @@ public interface IVideoProvider
     /// <summary>The model capability table, for <c>models</c> and validation.</summary>
     IReadOnlyList<ModelInfo> Models { get; }
 
+    /// <summary>The configured endpoint for this provider, without a trailing slash.</summary>
+    string BaseUrl(VgcConfig config);
+
     /// <summary>
     /// Whether the provider has a cancel endpoint. When false, the
     /// <c>cancel</c> verb is not registered, so an agent reading
@@ -54,11 +57,16 @@ public interface IVideoProvider
     bool SupportsCancel { get; }
 
     /// <summary>
-    /// Submit a generation. When <see cref="GenerateRequest.NoWait"/> is set,
-    /// return as soon as the task id is known; otherwise poll to completion and
-    /// download the video.
+    /// Submit a generation and return as soon as the task id is known.
     /// </summary>
-    Task<GenerateResult> GenerateAsync(GenerateRequest request, VgcConfig config, CancellationToken ct);
+    Task<Submission> SubmitAsync(GenerateRequest request, VgcConfig config, CancellationToken ct);
+
+    /// <summary>
+    /// Poll a submitted task to completion and download its video. When
+    /// <see cref="GenerateRequest.NoWait"/> is set, return immediately.
+    /// </summary>
+    Task<GenerateResult> CompleteAsync(
+        Submission submission, GenerateRequest request, VgcConfig config, CancellationToken ct);
 
     /// <summary>Query one task's current state.</summary>
     Task<TaskStatusInfo> GetTaskAsync(string taskId, VgcConfig config, CancellationToken ct);
