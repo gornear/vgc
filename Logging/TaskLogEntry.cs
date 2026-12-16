@@ -29,6 +29,14 @@ public sealed class TaskLogEntry
     [JsonPropertyName("status")]
     public required string Status { get; init; }
 
+    /// <summary>
+    /// <c>submitted</c> when the task id was first persisted, <c>terminal</c>
+    /// when the run finished. Absent in logs written before this field existed,
+    /// which readers treat as <c>terminal</c>.
+    /// </summary>
+    [JsonPropertyName("event")]
+    public string? Event { get; init; }
+
     [JsonPropertyName("prompt")]
     public string? Prompt { get; init; }
 

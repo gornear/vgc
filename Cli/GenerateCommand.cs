@@ -347,7 +347,18 @@ public static class GenerateCommand
         try
         {
             var result = await provider.GenerateAsync(request, config, ct);
-            var logPath = WriteLog(logDir, request, result, null);
+            string? logPath = null;
+            string? logError = null;
+            try
+            {
+                logPath = WriteLog(logDir, request, result, null);
+            }
+            catch (Exception ex)
+            {
+                // The video exists; only the record is missing. Report it
+                // instead of failing a run that already succeeded.
+                logError = ex.Message;
+            }
 
             return Output.Success(new OutputEnvelope
             {
@@ -365,6 +376,7 @@ public static class GenerateCommand
                 Ratio = result.Ratio,
                 ElapsedSeconds = result.ElapsedSeconds,
                 LogPath = logPath,
+                LogError = logError,
             });
         }
         catch (VgcException ex)

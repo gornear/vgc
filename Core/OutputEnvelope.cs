@@ -65,6 +65,14 @@ public sealed class OutputEnvelope
     public string? LogPath { get; init; }
 
     /// <summary>
+    /// Set when the run succeeded but its log entry could not be written. The
+    /// video is still valid; only the record is missing.
+    /// </summary>
+    [JsonPropertyName("log_error")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LogError { get; init; }
+
+    /// <summary>
     /// The command-specific payload. A <see cref="JsonElement"/> rather than an
     /// <c>object</c>, because Native AOT cannot resolve a runtime type for
     /// serialization. Build it with <see cref="Cli.Output.Json{T}"/>.
