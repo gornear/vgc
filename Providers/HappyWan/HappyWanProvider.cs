@@ -8,9 +8,10 @@ namespace Vgc.Providers.HappyWan;
 /// <summary>
 /// The Alibaba Cloud Bailian HappyWan provider.
 ///
-/// Bailian uses an asynchronous task API. The endpoint URL is supplied whole
-/// in the config; the CLI never builds it from parts. The create call returns
-/// a task id under <c>output.task_id</c>.
+/// Bailian uses an asynchronous task API. The config supplies only the host
+/// (e.g. <c>https://&lt;workspace&gt;.&lt;region&gt;.maas.aliyuncs.com</c>); the
+/// CLI appends <c>/api/v1/...</c> itself. The create call returns a task id
+/// under <c>output.task_id</c>.
 ///
 /// Reference media is ordered first_frame, last_frame, then images, videos,
 /// audio, each group preserving command-line order.
@@ -290,10 +291,18 @@ public sealed class HappyWanProvider : ProviderBase
             throw VgcException.Config(
                 "No HappyWan endpoint URL is configured.",
                 "Set it with 'vgc config set providers.happywan.base_url <url>', "
-                + "or export VGC_HAPPYWAN_BASE_URL. Use the full endpoint, "
-                + "e.g. https://ws-xxxx.cn-beijing.maas.aliyuncs.com");
+                + "or export VGC_HAPPYWAN_BASE_URL. Use the host only, "
+                + "e.g. https://<workspace>.<region>.maas.aliyuncs.com");
         }
-        return baseUrl.TrimEnd('/');
+        var error = Vgc.Config.ConfigAccessor.HappyWanBaseUrlError(baseUrl);
+        if (error is not null)
+        {
+            throw VgcException.Config(
+                error,
+                "Use the host only: https://<workspace>.<region>.maas.aliyuncs.com "
+                + "(the CLI appends /api/v1/... itself; do not include /compatible-mode/v1).");
+        }
+        return baseUrl.Trim().TrimEnd('/');
     }
 
 

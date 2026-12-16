@@ -96,9 +96,10 @@ public sealed class HappyWanConfig
     public string ApiKey { get; set; } = "";
 
     /// <summary>
-    /// The full endpoint URL, e.g.
-    /// <c>https://ws-xxxx.cn-beijing.maas.aliyuncs.com</c>. The CLI never
-    /// builds this from parts; the user or agent supplies it whole.
+    /// The host only, e.g.
+    /// <c>https://&lt;workspace&gt;.&lt;region&gt;.maas.aliyuncs.com</c>. The CLI
+    /// appends <c>/api/v1/...</c> itself, so do not include a path such as
+    /// <c>/compatible-mode/v1</c>.
     /// </summary>
     [JsonPropertyName("base_url")]
     public string BaseUrl { get; set; } = "";

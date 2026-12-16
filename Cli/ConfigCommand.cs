@@ -111,7 +111,7 @@ public static class ConfigCommand
             "Read one configuration value by dotted key.\n"
             + "\n"
             + "Available keys:\n"
-            + string.Join("\n", ConfigAccessor.KnownKeys.Select(k => "  " + k)));
+            + string.Join("\n", ConfigAccessor.FormatKnownKeys()));
         var key = new Argument<string>("key")
         {
             Description = "A dotted key from the list above.",
@@ -152,7 +152,7 @@ public static class ConfigCommand
             "Write one configuration value by dotted key.\n"
             + "\n"
             + "Available keys:\n"
-            + string.Join("\n", ConfigAccessor.KnownKeys.Select(k => "  " + k)));
+            + string.Join("\n", ConfigAccessor.FormatKnownKeys()));
         var key = new Argument<string>("key") { Description = "A dotted key from the list above." };
         var value = new Argument<string>("value") { Description = "The new value." };
         var configPath = new Option<string?>("--config") { Description = "Path to config.json." };
@@ -253,13 +253,17 @@ public static class ConfigCommand
                 {
                     errors.Add("providers.happywan.api_key is empty");
                 }
-                else if (string.IsNullOrWhiteSpace(config.Providers.HappyWan.BaseUrl))
-                {
-                    errors.Add("providers.happywan.base_url is empty");
-                }
                 else
                 {
-                    ready.Add("happywan");
+                    var baseUrlError = ConfigAccessor.HappyWanBaseUrlError(config.Providers.HappyWan.BaseUrl);
+                    if (baseUrlError is not null)
+                    {
+                        errors.Add(baseUrlError);
+                    }
+                    else
+                    {
+                        ready.Add("happywan");
+                    }
                 }
 
                 if (string.IsNullOrWhiteSpace(config.Providers.Magi2.ApiKey))

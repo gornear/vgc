@@ -37,6 +37,62 @@ public static class ConfigAccessor
         "providers.magi2.defaults.duration",
     ];
 
+    /// <summary>
+    /// Per-key hints shown in <c>config get/set --help</c>. Keys without an
+    /// entry are listed without a description.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> KeyDescriptions =
+        new Dictionary<string, string>
+        {
+            ["providers.seedance.base_url"] = "e.g. https://ark.cn-beijing.volces.com/api/v3",
+            ["providers.happywan.base_url"] = "e.g. https://<workspace>.<region>.maas.aliyuncs.com (host only)",
+            ["providers.magi2.base_url"] = "e.g. https://api.sandai.cn",
+        };
+
+    /// <summary>Render the known keys as aligned help lines, with descriptions.</summary>
+    public static IEnumerable<string> FormatKnownKeys()
+    {
+        var width = KnownKeys.Max(k => k.Length);
+        return KnownKeys.Select(k =>
+            KeyDescriptions.TryGetValue(k, out var description)
+                ? $"  {k.PadRight(width)}  {description}"
+                : $"  {k}");
+    }
+
+    /// <summary>
+    /// Validate a happywan base_url. The CLI appends <c>/api/v1/...</c> itself,
+    /// so the value must be the host only (an optional trailing slash is fine).
+    /// Returns an error message, or null when the value is usable.
+    /// </summary>
+    public static string? HappyWanBaseUrlError(string? baseUrl)
+    {
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            return "providers.happywan.base_url is empty";
+        }
+
+        var trimmed = baseUrl.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return $"providers.happywan.base_url is not a valid http(s) URL: '{baseUrl}'";
+        }
+
+        var path = uri.AbsolutePath.TrimEnd('/');
+        if (path.Contains("/compatible-mode", StringComparison.OrdinalIgnoreCase))
+        {
+            return "providers.happywan.base_url must be the host only, e.g. "
+                + "https://<workspace>.<region>.maas.aliyuncs.com (do not include /compatible-mode/v1)";
+        }
+        if (path.Length > 0)
+        {
+            return "providers.happywan.base_url must be the host only, e.g. "
+                + "https://<workspace>.<region>.maas.aliyuncs.com "
+                + $"(the CLI appends /api/v1/... itself; remove the path '{uri.AbsolutePath}')";
+        }
+        return null;
+    }
+
     public static string Get(VgcConfig config, string key)
     {
         return key switch

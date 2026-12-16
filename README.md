@@ -244,7 +244,7 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
     },
     "happywan": {
       "api_key": "",
-      "base_url": "https://ws-xxxx.cn-beijing.maas.aliyuncs.com",
+      "base_url": "https://<workspace>.<region>.maas.aliyuncs.com",
       "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5 }
     },
     "magi2": {
@@ -256,7 +256,11 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
 }
 ```
 
-三个服务商的配置结构完全一致：`api_key`、`base_url`、`defaults`。`base_url` 由用户或智能体填写完整地址，本 CLI 不做任何拼接。
+三个服务商的配置结构完全一致：`api_key`、`base_url`、`defaults`。`base_url` 的写法：
+
+- `seedance`：填到 `/api/v3`，如 `https://ark.cn-beijing.volces.com/api/v3`。
+- `happywan`：只填 host，如 `https://<workspace>.<region>.maas.aliyuncs.com`；`/api/v1/...` 由 CLI 拼接，不要带 `/compatible-mode/v1` 等路径。
+- `magi2`：只填 host，如 `https://api.sandai.cn`。
 
 ### runtime 参数
 

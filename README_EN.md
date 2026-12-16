@@ -266,7 +266,7 @@ Default path: `~/.config/vgc/config.json`. Override with `--config <path>` or
     },
     "happywan": {
       "api_key": "",
-      "base_url": "https://ws-xxxx.cn-beijing.maas.aliyuncs.com",
+      "base_url": "https://<workspace>.<region>.maas.aliyuncs.com",
       "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5 }
     },
     "magi2": {
@@ -278,13 +278,20 @@ Default path: `~/.config/vgc/config.json`. Override with `--config <path>` or
 }
 ```
 
+All three providers share the same structure: `api_key`, `base_url`, `defaults`.
+How to write `base_url`:
+
+- `seedance`: include `/api/v3`, e.g. `https://ark.cn-beijing.volces.com/api/v3`.
+- `happywan`: host only, e.g. `https://<workspace>.<region>.maas.aliyuncs.com`; the CLI appends `/api/v1/...` itself, so do not include paths such as `/compatible-mode/v1`.
+- `magi2`: host only, e.g. `https://api.sandai.cn`.
+
 Credentials may also come from the environment, which wins over the file:
 
 | Variable | Purpose |
 |---|---|
 | `VGC_SEEDANCE_API_KEY` | Ark API key |
 | `VGC_HAPPYWAN_API_KEY` | Bailian API key |
-| `VGC_HAPPYWAN_BASE_URL` | Bailian endpoint URL |
+| `VGC_HAPPYWAN_BASE_URL` | Bailian endpoint host |
 | `VGC_MAGI2_API_KEY` | Sand AI API key |
 | `VGC_CONFIG` | Config file path |
 
