@@ -21,11 +21,18 @@ public static class Output
     }
 
     /// <summary>Print a failure envelope to stderr and return its exit code.</summary>
-    public static int Failure(VgcException ex)
+    public static int Failure(
+        VgcException ex,
+        string? taskId = null,
+        string? logPath = null,
+        string? logError = null)
     {
         var envelope = new OutputEnvelope
         {
             Ok = false,
+            TaskId = taskId ?? ex.TaskId,
+            LogPath = logPath,
+            LogError = logError,
             Error = new ErrorPayload
             {
                 Code = ex.Code,

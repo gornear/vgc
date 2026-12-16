@@ -350,22 +350,33 @@ public static class GenerateCommand
         };
 
         var logDir = ConfigLoader.ResolveLogDir(config, logDirOverride);
+        var baseProvider = (ProviderBase)provider;
+        Submission? submission = null;
+        string? logPath = null;
+        string? logError = null;
 
         try
         {
-            var baseProvider = (ProviderBase)provider;
-            var submission = await baseProvider.SubmitAsync(request, config, ct);
-            var result = await baseProvider.CompleteAsync(submission, request, config, ct);
-            string? logPath = null;
-            string? logError = null;
+            submission = await baseProvider.SubmitAsync(request, config, ct);
+
+            // Persist the task id before waiting. A process killed here must
+            // still leave a recoverable record of the task it paid for.
             try
             {
-                logPath = WriteLog(logDir, request, result, null);
+                logPath = TaskJournal.RecordSubmitted(logDir, submission, request);
             }
             catch (Exception ex)
             {
-                // The video exists; only the record is missing. Report it
-                // instead of failing a run that already succeeded.
+                logError = ex.Message;
+            }
+
+            var result = await baseProvider.CompleteAsync(submission, request, config, ct);
+            try
+            {
+                logPath = TaskJournal.RecordTerminal(logDir, request, result, null);
+            }
+            catch (Exception ex)
+            {
                 logError = ex.Message;
             }
 
@@ -391,46 +402,21 @@ public static class GenerateCommand
         }
         catch (VgcException ex)
         {
-            // A failed run is still worth a log entry: the task id may exist
-            // even when the wait timed out, and the agent needs it.
-            WriteLog(logDir, request, null, ex.Message, ex.ApiUrl ?? provider.BaseUrl(config));
-            return Output.Failure(ex);
+            // A failed run is still worth a record: the task id may exist even
+            // when the wait timed out, and the agent needs it to recover.
+            try
+            {
+                logPath = TaskJournal.RecordTerminal(
+                    logDir, request, null, ex.Message, ex.ApiUrl ?? submission?.ApiUrl ?? provider.BaseUrl(config));
+            }
+            catch (Exception logEx)
+            {
+                logError = logEx.Message;
+            }
+
+            return Output.Failure(ex, submission?.TaskId, logPath, logError);
         }
     }
 
-    private static string WriteLog(
-        string logDir,
-        GenerateRequest request,
-        GenerateResult? result,
-        string? error,
-        string? apiUrl = null)
-    {
-        var entry = new TaskLogEntry
-        {
-            Timestamp = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
-            Name = request.Name,
-            Provider = request.Provider,
-            Mode = request.Mode.ToCliName(),
-            TaskId = result?.TaskId ?? "",
-            Status = result?.Status ?? "failed",
-            Prompt = request.Prompt,
-            Model = request.Model,
-            ApiUrl = result?.ApiUrl ?? apiUrl,
-            Resolution = result?.Resolution ?? request.Resolution,
-            Ratio = result?.Ratio ?? request.Ratio,
-            Duration = result?.Duration ?? request.Duration,
-            Seed = result?.Seed ?? request.Seed,
-            VideoUrl = result?.VideoUrl,
-            SavedTo = result?.SavedTo,
-            Images = request.Images.Count > 0 ? request.Images.Select(m => m.Value).ToList() : null,
-            Videos = request.Videos.Count > 0 ? request.Videos.Select(m => m.Value).ToList() : null,
-            Audios = request.Audios.Count > 0 ? request.Audios.Select(m => m.Value).ToList() : null,
-            FirstFrame = request.FirstFrame,
-            LastFrame = request.LastFrame,
-            ElapsedSeconds = result?.ElapsedSeconds,
-            Error = error,
-        };
 
-        return TaskLogger.Append(logDir, request.Name, entry);
-    }
 }

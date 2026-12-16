@@ -104,7 +104,7 @@ public static class LogCommand
                     Ok = true,
                     Mode = "log.show",
                     Name = safe,
-                    Data = Output.Json(entries, VgcJsonContext.Default.ListTaskLogEntry),
+                    Data = Output.Json(TaskJournal.Merge(entries), VgcJsonContext.Default.ListTaskLogEntry),
                 });
             }
             catch (VgcException ex)
@@ -152,7 +152,7 @@ public static class LogCommand
                 {
                     Ok = true,
                     Mode = "log.find",
-                    Data = Output.Json(matches, VgcJsonContext.Default.ListTaskLogEntry),
+                    Data = Output.Json(TaskJournal.Merge(matches), VgcJsonContext.Default.ListTaskLogEntry),
                 });
             }
             catch (VgcException ex)
