@@ -53,7 +53,7 @@ public static class TaskLogger
         try
         {
             var text = File.ReadAllText(path);
-            return JsonSerializer.Deserialize(text, VgcJsonContext.Default.ListTaskLogEntry) ?? [];
+            return JsonSerializer.Deserialize(text, VgcJsonContext.Literal.ListTaskLogEntry) ?? [];
         }
         catch (JsonException)
         {
@@ -93,7 +93,7 @@ public static class TaskLogger
 
     private static void WriteAtomically(string path, List<TaskLogEntry> entries)
     {
-        var json = JsonSerializer.Serialize(entries, VgcJsonContext.Default.ListTaskLogEntry);
+        var json = JsonSerializer.Serialize(entries, VgcJsonContext.Literal.ListTaskLogEntry);
         var temp = path + ".tmp";
         try
         {

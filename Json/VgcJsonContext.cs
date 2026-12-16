@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Vgc.Config;
 using Vgc.Core;
@@ -35,4 +37,16 @@ namespace Vgc.Json;
 [JsonSerializable(typeof(ConfigPathResult))]
 public partial class VgcJsonContext : JsonSerializerContext
 {
+    /// <summary>
+    /// Same registrations as <see cref="Default"/>, but writes non-ASCII text
+    /// literally as UTF-8 instead of escaping every Chinese character to
+    /// <c>\uXXXX</c>. Used for on-disk task logs so they stay readable.
+    /// </summary>
+    public static readonly VgcJsonContext Literal = new(new JsonSerializerOptions
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
 }

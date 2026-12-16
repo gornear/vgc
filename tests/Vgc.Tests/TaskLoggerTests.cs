@@ -61,6 +61,38 @@ public sealed class TaskLoggerTests
     }
 
     [Fact]
+    public void Chinese_prompt_is_written_as_utf8_not_unicode_escapes()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "vgc-log-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var entry = new TaskLogEntry
+            {
+                Timestamp = "2026-12-16T10:00:00+08:00",
+                Name = "scene01",
+                Provider = "happywan",
+                Mode = "r2v",
+                TaskId = "t-1",
+                Status = "submitted",
+                Prompt = "主体：中文提示词",
+            };
+
+            TaskLogger.Append(dir, "scene01", entry);
+
+            var path = Path.Combine(dir, "scene01.json");
+            var text = File.ReadAllText(path);
+            Assert.Contains("主体：中文提示词", text);
+            Assert.DoesNotContain("\\u4E2D", text);
+            Assert.Single(TaskLogger.ReadAll(path));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void No_temp_or_lock_files_are_left_behind()
     {
         var dir = Path.Combine(Path.GetTempPath(), "vgc-log-" + Guid.NewGuid().ToString("N"));
