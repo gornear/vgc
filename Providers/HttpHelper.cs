@@ -195,12 +195,10 @@ public sealed class HttpHelper : IDisposable
             var status = (int)response.StatusCode;
             var errorText = await response.Content.ReadAsStringAsync(ct);
 
-            // A 429 or 503 means the server refused the request without acting
-            // on it, so retrying is safe even for a non-idempotent call. Other
-            // 5xx responses may have run partway, so those retry only when the
-            // caller marked the call idempotent.
-            var refused = status is 429 or 503;
-            if ((retryable || refused) && IsTransient(status) && attempt < _maxAttempts - 1)
+            // Only a call the caller marked idempotent is retried. A 429 or 503
+            // on a create-task call does not prove the server ignored it, and a
+            // retry there can bill the user twice.
+            if (retryable && IsTransient(status) && attempt < _maxAttempts - 1)
             {
                 var retryAfter = GetRetryAfter(response);
                 response.Dispose();
@@ -210,6 +208,17 @@ public sealed class HttpHelper : IDisposable
             }
 
             response.Dispose();
+            if (!retryable && status is 429 or 503)
+            {
+                throw new VgcException(
+                    "SubmissionUnknown",
+                    $"The server answered HTTP {status} to a request that may already have been accepted: {Truncate(errorText, 500)}",
+                    Core.ExitCode.Api,
+                    "The request may have reached the server. Check the provider's task list before retrying, to avoid being billed twice.")
+                {
+                    HttpStatus = status,
+                };
+            }
             throw MapError(status, errorText);
         }
     }
