@@ -56,16 +56,35 @@ public static class Output
         return ExitCode.General;
     }
 
+    private static TextWriter _out = Console.Out;
+    private static TextWriter _err = Console.Error;
+
+    /// <summary>
+    /// Redirect the output writers. Used by tests; production keeps the
+    /// console streams.
+    /// </summary>
+    public static void Use(TextWriter outWriter, TextWriter errWriter)
+    {
+        _out = outWriter;
+        _err = errWriter;
+    }
+
+    /// <summary>The current stdout writer, for System.CommandLine's own output.</summary>
+    public static TextWriter OutWriter => _out;
+
+    /// <summary>The current stderr writer, for System.CommandLine's own output.</summary>
+    public static TextWriter ErrWriter => _err;
+
     private static void Write(OutputEnvelope envelope)
     {
         var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Default.OutputEnvelope);
-        Console.Out.WriteLine(json);
+        _out.WriteLine(json);
     }
 
     private static void WriteError(OutputEnvelope envelope)
     {
         var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Default.OutputEnvelope);
-        Console.Error.WriteLine(json);
+        _err.WriteLine(json);
     }
 
     /// <summary>
@@ -79,6 +98,6 @@ public static class Output
     /// <summary>Write a progress line to stderr, never stdout.</summary>
     public static void Progress(string message)
     {
-        Console.Error.WriteLine(message);
+        _err.WriteLine(message);
     }
 }
