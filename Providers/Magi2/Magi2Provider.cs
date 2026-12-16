@@ -23,7 +23,6 @@ public sealed class Magi2Provider : ProviderBase
 {
     private const string GenerationsPath = "/v2/generations";
     private const string AssetsPath = "/v1/assets";
-    private const string BalancePath = "/v1/balance";
 
     public override string Name => "magi2";
     public override string Description => "Sand AI magi-2 video generation.";
@@ -295,25 +294,6 @@ public sealed class Magi2Provider : ProviderBase
             Reference = $"asset://{assetId}",
             Filename = fileName,
             Bytes = data.Length,
-        };
-    }
-
-    public async Task<BalanceInfo> GetBalanceAsync(VgcConfig config, CancellationToken ct)
-    {
-        var cfg = config.Providers.Magi2;
-        var apiKey = RequireApiKey(cfg.ApiKey);
-        var baseUrl = cfg.BaseUrl.TrimEnd('/');
-
-        using var http = new HttpHelper(config.Runtime.HttpRetries);
-        var doc = await http.SendJsonAsync(
-            HttpMethod.Get, baseUrl + BalancePath, apiKey, retryable: true, ct);
-
-        var root = doc.RootElement;
-        var balance = root.TryGetProperty("balance", out var b) ? b.ToString() : "unknown";
-        return new BalanceInfo
-        {
-            Balance = balance,
-            Currency = GetString(root, "currency"),
         };
     }
 

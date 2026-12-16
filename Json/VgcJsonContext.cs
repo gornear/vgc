@@ -27,7 +27,6 @@ namespace Vgc.Json;
 [JsonSerializable(typeof(List<ModelInfo>))]
 [JsonSerializable(typeof(ModelInfo))]
 [JsonSerializable(typeof(AssetUploadResult))]
-[JsonSerializable(typeof(BalanceInfo))]
 [JsonSerializable(typeof(TaskStatusInfo))]
 [JsonSerializable(typeof(List<TaskStatusInfo>))]
 [JsonSerializable(typeof(LogListResult))]

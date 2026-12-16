@@ -41,7 +41,6 @@ public static class ProviderCommands
         if (provider is Magi2Provider magi2)
         {
             root.Subcommands.Add(BuildUploadCommand(magi2, options));
-            root.Subcommands.Add(BuildBalanceCommand(magi2, options));
         }
 
         root.Subcommands.Add(BuildStatusCommand(provider, options));
@@ -302,39 +301,6 @@ public static class ProviderCommands
                     Provider = "magi2",
                     Mode = "upload",
                     Data = Output.Json(result, VgcJsonContext.Default.AssetUploadResult),
-                });
-            }
-            catch (VgcException ex)
-            {
-                return Output.Failure(ex);
-            }
-        });
-
-        return command;
-    }
-
-    private static Command BuildBalanceCommand(Magi2Provider provider, GenerateCommand.Options options)
-    {
-        var command = new Command("balance", "Show the magi2 organization balance.");
-        var configPath = new Option<string?>("--config")
-        {
-            Description = "Path to config.json.",
-        };
-        command.Options.Add(configPath);
-
-        command.SetAction(async (parse, ct) =>
-        {
-            var config = ConfigLoader.Load(parse.GetValue(configPath), out _);
-            ConfigLoader.ApplyEnvironmentOverrides(config);
-            try
-            {
-                var result = await provider.GetBalanceAsync(config, ct);
-                return Output.Success(new OutputEnvelope
-                {
-                    Ok = true,
-                    Provider = "magi2",
-                    Mode = "balance",
-                    Data = Output.Json(result, VgcJsonContext.Default.BalanceInfo),
                 });
             }
             catch (VgcException ex)

@@ -175,7 +175,6 @@ vgc seedance draft-to-video --task-id <draft-id> --name final
 
 ```bash
 vgc magi2 upload --file ./hero.png   # -> asset://12345
-vgc magi2 balance
 ```
 
 ### 配置

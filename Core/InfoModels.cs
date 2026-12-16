@@ -67,16 +67,6 @@ public sealed class AssetUploadResult
     public required long Bytes { get; init; }
 }
 
-/// <summary>magi2 organization balance.</summary>
-public sealed class BalanceInfo
-{
-    [JsonPropertyName("balance")]
-    public required string Balance { get; init; }
-
-    [JsonPropertyName("currency")]
-    public string? Currency { get; init; }
-}
-
 /// <summary>A task's current state, normalized across providers.</summary>
 public sealed class TaskStatusInfo
 {
