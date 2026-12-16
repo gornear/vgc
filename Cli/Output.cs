@@ -84,13 +84,13 @@ public static class Output
 
     private static void Write(OutputEnvelope envelope)
     {
-        var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Default.OutputEnvelope);
+        var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Literal.OutputEnvelope);
         _out.WriteLine(json);
     }
 
     private static void WriteError(OutputEnvelope envelope)
     {
-        var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Default.OutputEnvelope);
+        var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Literal.OutputEnvelope);
         _err.WriteLine(json);
     }
 
