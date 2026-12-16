@@ -1,6 +1,7 @@
 using System.CommandLine;
 using Vgc.Config;
 using Vgc.Core;
+using Vgc.Json;
 using Vgc.Logging;
 using Vgc.Providers;
 using Vgc.Providers.Magi2;
@@ -300,7 +301,7 @@ public static class ProviderCommands
                     Ok = true,
                     Provider = "magi2",
                     Mode = "upload",
-                    Data = result,
+                    Data = Output.Json(result, VgcJsonContext.Default.AssetUploadResult),
                 });
             }
             catch (VgcException ex)
@@ -333,7 +334,7 @@ public static class ProviderCommands
                     Ok = true,
                     Provider = "magi2",
                     Mode = "balance",
-                    Data = result,
+                    Data = Output.Json(result, VgcJsonContext.Default.BalanceInfo),
                 });
             }
             catch (VgcException ex)
@@ -373,7 +374,7 @@ public static class ProviderCommands
                     Duration = result.Duration,
                     Resolution = result.Resolution,
                     Ratio = result.Ratio,
-                    Data = result,
+                    Data = Output.Json(result, VgcJsonContext.Default.TaskStatusInfo),
                 });
             }
             catch (VgcException ex)
@@ -515,7 +516,7 @@ public static class ProviderCommands
                 Ok = true,
                 Provider = provider.Name,
                 Mode = "models",
-                Data = provider.Models,
+                Data = Output.Json(provider.Models.ToList(), VgcJsonContext.Default.ListModelInfo),
             });
         });
         return command;

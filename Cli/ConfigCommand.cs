@@ -59,10 +59,9 @@ public static class ConfigCommand
                 {
                     Ok = true,
                     Mode = "config.generate",
-                    Data = new Dictionary<string, string>
-                    {
-                        ["path"] = Path.GetFullPath(target),
-                    },
+                    Data = Output.Json(
+                        new ConfigPathResult { Path = Path.GetFullPath(target), Exists = true },
+                        VgcJsonContext.Default.ConfigPathResult),
                 });
             }
             catch (VgcException ex)
@@ -93,11 +92,7 @@ public static class ConfigCommand
                 {
                     Ok = true,
                     Mode = "config.show",
-                    Data = new ConfigShowResult
-                    {
-                        Path = resolved,
-                        Config = masked,
-                    },
+                    Data = Output.Json(new ConfigShowResult { Path = resolved, Config = masked }, VgcJsonContext.Default.ConfigShowResult),
                 });
             }
             catch (VgcException ex)
@@ -136,11 +131,9 @@ public static class ConfigCommand
                 {
                     Ok = true,
                     Mode = "config.get",
-                    Data = new Dictionary<string, string>
-                    {
-                        ["key"] = parse.GetValue(key)!,
-                        ["value"] = value,
-                    },
+                    Data = Output.Json(
+                        new ConfigGetResult { Key = parse.GetValue(key)!, Value = value },
+                        VgcJsonContext.Default.ConfigGetResult),
                 });
             }
             catch (VgcException ex)
@@ -173,7 +166,9 @@ public static class ConfigCommand
             {
                 var path = ConfigLoader.ResolveConfigPath(parse.GetValue(configPath));
                 var config = ConfigLoader.Load(parse.GetValue(configPath), out _);
-                ConfigAccessor.Set(config, parse.GetValue(key)!, parse.GetValue(value)!);
+                var keyValue = parse.GetValue(key)!;
+                var newValue = parse.GetValue(value)!;
+                ConfigAccessor.Set(config, keyValue, newValue);
 
                 var dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir))
@@ -187,11 +182,9 @@ public static class ConfigCommand
                 {
                     Ok = true,
                     Mode = "config.set",
-                    Data = new Dictionary<string, string>
-                    {
-                        ["path"] = path,
-                        ["key"] = parse.GetValue(key)!,
-                    },
+                    Data = Output.Json(
+                        new ConfigSetResult { Path = path, Key = keyValue, Value = newValue },
+                        VgcJsonContext.Default.ConfigSetResult),
                 });
             }
             catch (VgcException ex)
@@ -216,11 +209,9 @@ public static class ConfigCommand
             {
                 Ok = true,
                 Mode = "config.path",
-                Data = new Dictionary<string, string>
-                {
-                    ["path"] = resolved,
-                    ["exists"] = File.Exists(resolved).ToString().ToLowerInvariant(),
-                },
+                Data = Output.Json(
+                    new ConfigPathResult { Path = Path.GetFullPath(resolved), Exists = File.Exists(resolved) },
+                    VgcJsonContext.Default.ConfigPathResult),
             });
         });
 
@@ -284,15 +275,18 @@ public static class ConfigCommand
                 {
                     Ok = true,
                     Mode = "config.validate",
-                    Data = new Dictionary<string, string>
-                    {
-                        ["path"] = resolved,
-                        // valid means at least one provider can be called, not
-                        // merely that the file parses.
-                        ["valid"] = (ready.Count > 0).ToString().ToLowerInvariant(),
-                        ["ready"] = string.Join(",", ready),
-                        ["errors"] = string.Join("; ", errors),
-                    },
+                    Data = Output.Json(
+                        new ConfigValidateResult
+                        {
+                            Path = resolved,
+                            Exists = File.Exists(resolved),
+                            // valid means at least one provider can be called, not
+                            // merely that the file parses.
+                            Valid = ready.Count > 0,
+                            Ready = ready,
+                            Errors = errors,
+                        },
+                        VgcJsonContext.Default.ConfigValidateResult),
                 });
             }
             catch (VgcException ex)

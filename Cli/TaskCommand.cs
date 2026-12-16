@@ -1,6 +1,7 @@
 using System.CommandLine;
 using Vgc.Config;
 using Vgc.Core;
+using Vgc.Json;
 using Vgc.Providers;
 using Vgc.Providers.HappyWan;
 using Vgc.Providers.Magi2;
@@ -57,7 +58,7 @@ public static class TaskCommand
                     Duration = result.Duration,
                     Resolution = result.Resolution,
                     Ratio = result.Ratio,
-                    Data = result,
+                    Data = Output.Json(result, VgcJsonContext.Default.TaskStatusInfo),
                 });
             }
             catch (VgcException ex)

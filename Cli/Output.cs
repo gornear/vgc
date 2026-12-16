@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Vgc.Core;
 using Vgc.Json;
 
@@ -66,6 +67,14 @@ public static class Output
         var json = JsonSerializer.Serialize(envelope, VgcJsonContext.Default.OutputEnvelope);
         Console.Error.WriteLine(json);
     }
+
+    /// <summary>
+    /// Serialize a payload to a <see cref="JsonElement"/> through a
+    /// source-generated type info, so the AOT build never needs a runtime type
+    /// lookup and the JSON keeps native number and boolean types.
+    /// </summary>
+    public static JsonElement Json<T>(T value, JsonTypeInfo<T> typeInfo) =>
+        JsonSerializer.SerializeToElement(value, typeInfo);
 
     /// <summary>Write a progress line to stderr, never stdout.</summary>
     public static void Progress(string message)

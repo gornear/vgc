@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Vgc.Core;
@@ -63,10 +64,14 @@ public sealed class OutputEnvelope
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LogPath { get; init; }
 
-    /// <summary>Free-form payload for commands that return a list or a table.</summary>
+    /// <summary>
+    /// The command-specific payload. A <see cref="JsonElement"/> rather than an
+    /// <c>object</c>, because Native AOT cannot resolve a runtime type for
+    /// serialization. Build it with <see cref="Cli.Output.Json{T}"/>.
+    /// </summary>
     [JsonPropertyName("data")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public object? Data { get; init; }
+    public JsonElement? Data { get; init; }
 
     [JsonPropertyName("error")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -1,6 +1,7 @@
 using System.CommandLine;
 using Vgc.Config;
 using Vgc.Core;
+using Vgc.Json;
 using Vgc.Logging;
 
 namespace Vgc.Cli;
@@ -48,12 +49,14 @@ public static class LogCommand
                 {
                     Ok = true,
                     Mode = "log.list",
-                    Data = new Dictionary<string, string>
-                    {
-                        ["log_dir"] = dir,
-                        ["count"] = names.Count.ToString(),
-                        ["names"] = string.Join(",", names),
-                    },
+                    Data = Output.Json(
+                        new LogListResult
+                        {
+                            LogDir = dir,
+                            Count = names.Count,
+                            Names = names,
+                        },
+                        VgcJsonContext.Default.LogListResult),
                 });
             }
             catch (VgcException ex)
@@ -101,7 +104,7 @@ public static class LogCommand
                     Ok = true,
                     Mode = "log.show",
                     Name = safe,
-                    Data = entries,
+                    Data = Output.Json(entries, VgcJsonContext.Default.ListTaskLogEntry),
                 });
             }
             catch (VgcException ex)
@@ -149,7 +152,7 @@ public static class LogCommand
                 {
                     Ok = true,
                     Mode = "log.find",
-                    Data = matches,
+                    Data = Output.Json(matches, VgcJsonContext.Default.ListTaskLogEntry),
                 });
             }
             catch (VgcException ex)

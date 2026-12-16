@@ -28,6 +28,11 @@ namespace Vgc.Json;
 [JsonSerializable(typeof(BalanceInfo))]
 [JsonSerializable(typeof(TaskStatusInfo))]
 [JsonSerializable(typeof(List<TaskStatusInfo>))]
+[JsonSerializable(typeof(LogListResult))]
+[JsonSerializable(typeof(ConfigGetResult))]
+[JsonSerializable(typeof(ConfigSetResult))]
+[JsonSerializable(typeof(ConfigValidateResult))]
+[JsonSerializable(typeof(ConfigPathResult))]
 public partial class VgcJsonContext : JsonSerializerContext
 {
 }
