@@ -78,7 +78,7 @@ public sealed class SeedanceConfig
 public sealed class SeedanceDefaults
 {
     [JsonPropertyName("model")]
-    public string Model { get; set; } = "seedance_2_5";
+    public string Model { get; set; } = "seedance25";
 
     [JsonPropertyName("resolution")]
     public string Resolution { get; set; } = "480p";

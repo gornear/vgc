@@ -243,7 +243,7 @@ Default path: `~/.config/vgc/config.json`. Override with `--config <path>` or
     "seedance": {
       "api_key": "",
       "base_url": "https://ark.cn-beijing.volces.com/api/v3",
-      "defaults": { "model": "seedance_2_5", "resolution": "480p", "ratio": "adaptive", "duration": 5 }
+      "defaults": { "model": "seedance25", "resolution": "480p", "ratio": "adaptive", "duration": 5 }
     },
     "happywan": {
       "api_key": "",

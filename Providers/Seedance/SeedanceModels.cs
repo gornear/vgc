@@ -14,7 +14,7 @@ public static class SeedanceModels
     [
         new ModelInfo
         {
-            Key = "seedance_2_5",
+            Key = "seedance25",
             ModelId = "doubao-seedance-2-5-260628",
             Resolutions = ["480p", "720p", "1080p", "4k"],
             DefaultResolution = "480p",
@@ -31,7 +31,7 @@ public static class SeedanceModels
         },
         new ModelInfo
         {
-            Key = "seedance_2_5_flash",
+            Key = "seedance25-flash",
             ModelId = "doubao-seedance-2-5-flash-261115",
             Resolutions = ["480p", "720p"],
             DefaultResolution = "480p",
@@ -48,7 +48,7 @@ public static class SeedanceModels
         },
         new ModelInfo
         {
-            Key = "seedance_2_0",
+            Key = "seedance20",
             ModelId = "doubao-seedance-2-0-260128",
             Resolutions = ["480p", "720p", "1080p", "4k"],
             DefaultResolution = "480p",
@@ -65,7 +65,7 @@ public static class SeedanceModels
         },
         new ModelInfo
         {
-            Key = "seedance_2_0_fast",
+            Key = "seedance20-fast",
             ModelId = "doubao-seedance-2-0-fast-260128",
             Resolutions = ["480p", "720p"],
             DefaultResolution = "480p",
@@ -82,7 +82,7 @@ public static class SeedanceModels
         },
         new ModelInfo
         {
-            Key = "seedance_2_0_mini",
+            Key = "seedance20-mini",
             ModelId = "doubao-seedance-2-0-mini-260615",
             Resolutions = ["480p", "720p"],
             DefaultResolution = "480p",
