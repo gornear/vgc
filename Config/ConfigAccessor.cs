@@ -17,12 +17,12 @@ public static class ConfigAccessor
         "runtime.poll_interval",
         "runtime.http_retries",
         "runtime.poll_failures",
-        "providers.seedance25.api_key",
-        "providers.seedance25.base_url",
-        "providers.seedance25.defaults.model",
-        "providers.seedance25.defaults.resolution",
-        "providers.seedance25.defaults.ratio",
-        "providers.seedance25.defaults.duration",
+        "providers.seedance.api_key",
+        "providers.seedance.base_url",
+        "providers.seedance.defaults.model",
+        "providers.seedance.defaults.resolution",
+        "providers.seedance.defaults.ratio",
+        "providers.seedance.defaults.duration",
         "providers.happywan.api_key",
         "providers.happywan.base_url",
         "providers.happywan.defaults.model",
@@ -47,12 +47,12 @@ public static class ConfigAccessor
             "runtime.poll_interval" => config.Runtime.PollInterval.ToString(),
             "runtime.http_retries" => config.Runtime.HttpRetries.ToString(),
             "runtime.poll_failures" => config.Runtime.PollFailures.ToString(),
-            "providers.seedance25.api_key" => config.Providers.Seedance25.ApiKey,
-            "providers.seedance25.base_url" => config.Providers.Seedance25.BaseUrl,
-            "providers.seedance25.defaults.model" => config.Providers.Seedance25.Defaults.Model,
-            "providers.seedance25.defaults.resolution" => config.Providers.Seedance25.Defaults.Resolution,
-            "providers.seedance25.defaults.ratio" => config.Providers.Seedance25.Defaults.Ratio,
-            "providers.seedance25.defaults.duration" => config.Providers.Seedance25.Defaults.Duration.ToString(),
+            "providers.seedance.api_key" => config.Providers.Seedance.ApiKey,
+            "providers.seedance.base_url" => config.Providers.Seedance.BaseUrl,
+            "providers.seedance.defaults.model" => config.Providers.Seedance.Defaults.Model,
+            "providers.seedance.defaults.resolution" => config.Providers.Seedance.Defaults.Resolution,
+            "providers.seedance.defaults.ratio" => config.Providers.Seedance.Defaults.Ratio,
+            "providers.seedance.defaults.duration" => config.Providers.Seedance.Defaults.Duration.ToString(),
             "providers.happywan.api_key" => config.Providers.HappyWan.ApiKey,
             "providers.happywan.base_url" => config.Providers.HappyWan.BaseUrl,
             "providers.happywan.defaults.model" => config.Providers.HappyWan.Defaults.Model,
@@ -79,12 +79,12 @@ public static class ConfigAccessor
             case "runtime.poll_interval": config.Runtime.PollInterval = ParseDouble(key, value); break;
             case "runtime.http_retries": config.Runtime.HttpRetries = ParseInt(key, value); break;
             case "runtime.poll_failures": config.Runtime.PollFailures = ParseInt(key, value); break;
-            case "providers.seedance25.api_key": config.Providers.Seedance25.ApiKey = value; break;
-            case "providers.seedance25.base_url": config.Providers.Seedance25.BaseUrl = value; break;
-            case "providers.seedance25.defaults.model": config.Providers.Seedance25.Defaults.Model = value; break;
-            case "providers.seedance25.defaults.resolution": config.Providers.Seedance25.Defaults.Resolution = value; break;
-            case "providers.seedance25.defaults.ratio": config.Providers.Seedance25.Defaults.Ratio = value; break;
-            case "providers.seedance25.defaults.duration": config.Providers.Seedance25.Defaults.Duration = ParseInt(key, value); break;
+            case "providers.seedance.api_key": config.Providers.Seedance.ApiKey = value; break;
+            case "providers.seedance.base_url": config.Providers.Seedance.BaseUrl = value; break;
+            case "providers.seedance.defaults.model": config.Providers.Seedance.Defaults.Model = value; break;
+            case "providers.seedance.defaults.resolution": config.Providers.Seedance.Defaults.Resolution = value; break;
+            case "providers.seedance.defaults.ratio": config.Providers.Seedance.Defaults.Ratio = value; break;
+            case "providers.seedance.defaults.duration": config.Providers.Seedance.Defaults.Duration = ParseInt(key, value); break;
             case "providers.happywan.api_key": config.Providers.HappyWan.ApiKey = value; break;
             case "providers.happywan.base_url": config.Providers.HappyWan.BaseUrl = value; break;
             case "providers.happywan.defaults.model": config.Providers.HappyWan.Defaults.Model = value; break;

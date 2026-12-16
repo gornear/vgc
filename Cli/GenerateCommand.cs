@@ -382,7 +382,7 @@ public static class GenerateCommand
     /// </summary>
     private static string? ProviderBaseUrl(VgcConfig config, string provider) => provider switch
     {
-        "seedance25" => config.Providers.Seedance25.BaseUrl,
+        "seedance" => config.Providers.Seedance.BaseUrl,
         "happywan" => config.Providers.HappyWan.BaseUrl,
         "magi2" => config.Providers.Magi2.BaseUrl,
         _ => null,

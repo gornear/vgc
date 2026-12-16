@@ -6,7 +6,7 @@ A command-line video generator for agents. One CLI over three cloud video APIs:
 
 | Command | Provider | Models |
 |---|---|---|
-| `vgc seedance25` | Volcengine Ark | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc seedance` | Volcengine Ark | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | Alibaba Cloud Bailian | HappyWan / HappyWan Prime |
 | `vgc magi2` | Sand AI | magi-2 |
 
@@ -25,15 +25,15 @@ dotnet publish -r linux-x64 -c Release
 ```bash
 # 1. Create a config and fill in your keys.
 vgc config generate
-vgc config set providers.seedance25.api_key sk-xxxx
+vgc config set providers.seedance.api_key sk-xxxx
 
 # 2. Learn the interface.
-vgc seedance25 --help
-vgc seedance25 t2v --help
-vgc seedance25 models
+vgc seedance --help
+vgc seedance t2v --help
+vgc seedance models
 
 # 3. Generate.
-vgc seedance25 t2v -p "a cat surfing a wave at sunset" --name scene01_wide
+vgc seedance t2v -p "a cat surfing a wave at sunset" --name scene01_wide
 ```
 
 ## How an agent learns it
@@ -63,7 +63,7 @@ The order of `--image`, `--video`, and `--audio` on the command line is the
 order they are sent to the API. The prompt refers to them by position:
 
 ```bash
-vgc seedance25 r2v \
+vgc seedance r2v \
   -p "@image1 is the hero, @image2 is the villain. @audio1 is the hero's voice." \
   -i hero.png -i villain.png \
   --audio hero_voice.wav \
@@ -81,7 +81,7 @@ matters most for Seedance draft mode: finishing a draft requires the draft task
 id.
 
 ```bash
-vgc seedance25 t2v -p "..." --name scene01_wide --draft
+vgc seedance t2v -p "..." --name scene01_wide --draft
 # later, if the id was lost:
 vgc log show --name scene01_wide
 ```
@@ -95,7 +95,7 @@ Every command prints one envelope to stdout:
 ```json
 {
   "ok": true,
-  "provider": "seedance25",
+  "provider": "seedance",
   "mode": "t2v",
   "name": "scene01_wide",
   "task_id": "cgt-2025...",
@@ -156,17 +156,17 @@ available.
 ### Task management
 
 ```bash
-vgc seedance25 status <task-id>     # query one task
-vgc seedance25 wait <task-id>       # wait and download
-vgc seedance25 cancel <task-id>     # cancel a queued task
-vgc task status seedance25 <id>     # same, provider-agnostic
+vgc seedance status <task-id>     # query one task
+vgc seedance wait <task-id>       # wait and download
+vgc seedance cancel <task-id>     # cancel a queued task
+vgc task status seedance <id>     # same, provider-agnostic
 ```
 
 ### Seedance extras
 
 ```bash
-vgc seedance25 t2v -p "..." --draft --name preview   # cheap 480p preview
-vgc seedance25 draft-to-video --task-id <draft-id> --name final
+vgc seedance t2v -p "..." --draft --name preview   # cheap 480p preview
+vgc seedance draft-to-video --task-id <draft-id> --name final
 ```
 
 ### magi2 extras
@@ -202,7 +202,7 @@ long prompts or prompts with many quotes, to avoid shell escaping and the OS
 command-line length limit:
 
 ```bash
-vgc seedance25 t2v --prompt-file /tmp/prompt.txt --name scene01
+vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
 ```
 
 The command-line limit is about 32K characters on Windows and about 2M on Linux,
@@ -212,11 +212,11 @@ counting the whole command line. A 5000-character prompt is safe either way.
 
 | Provider | Image | Video | Audio |
 |---|---|---|---|
-| seedance25 | local file (base64), `asset://`, URL | `asset://`, `tos://`, URL only | local file (base64), `asset://`, URL |
+| seedance | local file (base64), `asset://`, URL | `asset://`, `tos://`, URL only | local file (base64), `asset://`, URL |
 | happywan | local file (base64), `oss://`, URL | `oss://`, URL only | local file (base64), `oss://`, URL |
 | magi2 | local file (uploaded), `asset://`, URL | local file (uploaded), `asset://`, URL | local file (uploaded), `asset://`, URL |
 
-A local video is refused by seedance25 and happywan, because neither API accepts
+A local video is refused by seedance and happywan, because neither API accepts
 an inlined video. Upload it to the provider's asset store and pass the
 reference, or host it at a public URL.
 
@@ -240,7 +240,7 @@ Default path: `~/.config/vgc/config.json`. Override with `--config <path>` or
     "poll_failures": 5
   },
   "providers": {
-    "seedance25": {
+    "seedance": {
       "api_key": "",
       "base_url": "https://ark.cn-beijing.volces.com/api/v3",
       "defaults": { "model": "seedance_2_5", "resolution": "480p", "ratio": "adaptive", "duration": 5 }
@@ -263,7 +263,7 @@ Credentials may also come from the environment, which wins over the file:
 
 | Variable | Purpose |
 |---|---|
-| `VGC_SEEDANCE25_API_KEY` | Ark API key |
+| `VGC_SEEDANCE_API_KEY` | Ark API key |
 | `VGC_HAPPYWAN_API_KEY` | Bailian API key |
 | `VGC_HAPPYWAN_BASE_URL` | Bailian endpoint URL |
 | `VGC_MAGI2_API_KEY` | Sand AI API key |

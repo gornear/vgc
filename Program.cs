@@ -55,7 +55,7 @@ public static class Program
             + "\n"
             + "Built with C# on .NET 11, published as a Native AOT single binary.\n"
             + "\n"
-            + "Providers: seedance25 (Volcengine Ark), happywan (Alibaba Bailian), magi2 (Sand AI).\n"
+            + "Providers: seedance (Volcengine Ark), happywan (Alibaba Bailian), magi2 (Sand AI).\n"
             + "Every provider exposes the same verbs: t2v, i2v, r2v, edit, extend, status, wait, cancel, models.\n"
             + "\n"
             + "LEARN THE TOOL: every command and subcommand accepts --help, and each one documents its\n"
@@ -76,7 +76,7 @@ public static class Program
         root.Subcommands.Add(ConfigCommand.Build());
         root.Subcommands.Add(LogCommand.Build());
         root.Subcommands.Add(TaskCommand.Build());
-        root.Subcommands.Add(ProviderCommands.Build(new Seedance25Provider()));
+        root.Subcommands.Add(ProviderCommands.Build(new SeedanceProvider()));
         root.Subcommands.Add(ProviderCommands.Build(new HappyWanProvider()));
         root.Subcommands.Add(ProviderCommands.Build(new Magi2Provider()));
 

@@ -110,7 +110,7 @@ public static class SeedanceModels
             var keys = string.Join(", ", All.Select(m => m.Key));
             throw VgcException.Usage(
                 $"Unknown Seedance model '{key}'.",
-                $"Available models: {keys}. Run 'vgc seedance25 models' for the full table.");
+                $"Available models: {keys}. Run 'vgc seedance models' for the full table.");
         }
         return model;
     }

@@ -249,13 +249,13 @@ public static class ConfigCommand
                 var errors = new List<string>();
                 var ready = new List<string>();
 
-                if (string.IsNullOrWhiteSpace(config.Providers.Seedance25.ApiKey))
+                if (string.IsNullOrWhiteSpace(config.Providers.Seedance.ApiKey))
                 {
-                    errors.Add("providers.seedance25.api_key is empty");
+                    errors.Add("providers.seedance.api_key is empty");
                 }
                 else
                 {
-                    ready.Add("seedance25");
+                    ready.Add("seedance");
                 }
 
                 if (string.IsNullOrWhiteSpace(config.Providers.HappyWan.ApiKey))
@@ -314,11 +314,11 @@ public static class ConfigCommand
             Runtime = config.Runtime,
             Providers = new ProvidersConfig
             {
-                Seedance25 = new SeedanceConfig
+                Seedance = new SeedanceConfig
                 {
-                    ApiKey = MaskSecret(config.Providers.Seedance25.ApiKey),
-                    BaseUrl = config.Providers.Seedance25.BaseUrl,
-                    Defaults = config.Providers.Seedance25.Defaults,
+                    ApiKey = MaskSecret(config.Providers.Seedance.ApiKey),
+                    BaseUrl = config.Providers.Seedance.BaseUrl,
+                    Defaults = config.Providers.Seedance.Defaults,
                 },
                 HappyWan = new HappyWanConfig
                 {

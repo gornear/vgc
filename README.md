@@ -6,7 +6,7 @@
 
 | 命令 | 服务商 | 模型 |
 |---|---|---|
-| `vgc seedance25` | 火山方舟（Volcengine Ark） | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc seedance` | 火山方舟（Volcengine Ark） | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | 阿里云百炼（Bailian） | HappyWan / HappyWan Prime |
 | `vgc magi2` | Sand AI | magi-2 |
 
@@ -24,15 +24,15 @@ dotnet publish -r linux-x64 -c Release
 ```bash
 # 1. 生成配置并填入密钥
 vgc config generate
-vgc config set providers.seedance25.api_key sk-xxxx
+vgc config set providers.seedance.api_key sk-xxxx
 
 # 2. 学习接口
-vgc seedance25 --help
-vgc seedance25 t2v --help
-vgc seedance25 models
+vgc seedance --help
+vgc seedance t2v --help
+vgc seedance models
 
 # 3. 生成
-vgc seedance25 t2v -p "一只猫在夕阳下的浪尖冲浪" --name scene01_wide
+vgc seedance t2v -p "一只猫在夕阳下的浪尖冲浪" --name scene01_wide
 ```
 
 ## 智能体如何学习
@@ -59,7 +59,7 @@ vgc log --help                 # 如何从历史运行中找回任务 ID
 `--image`、`--video`、`--audio` 在命令行上的顺序，就是发送给 API 的顺序。提示词按位置引用它们：
 
 ```bash
-vgc seedance25 r2v \
+vgc seedance r2v \
   -p "@image1 是主角，@image2 是反派。@audio1 是主角的音色。" \
   -i hero.png -i villain.png \
   --audio hero_voice.wav \
@@ -73,7 +73,7 @@ vgc seedance25 r2v \
 `--name` 决定日志文件名。它是日后找回任务 ID 的唯一途径，对 Seedance 的样片模式尤其重要：把样片转成成片必须提供样片任务 ID。
 
 ```bash
-vgc seedance25 t2v -p "..." --name scene01_wide --draft
+vgc seedance t2v -p "..." --name scene01_wide --draft
 # 日后若忘了 ID：
 vgc log show --name scene01_wide
 ```
@@ -87,7 +87,7 @@ vgc log show --name scene01_wide
 ```json
 {
   "ok": true,
-  "provider": "seedance25",
+  "provider": "seedance",
   "mode": "t2v",
   "name": "scene01_wide",
   "task_id": "cgt-2025...",
@@ -147,17 +147,17 @@ vgc log show --name scene01_wide
 ### 任务管理
 
 ```bash
-vgc seedance25 status <task-id>     # 查询单个任务
-vgc seedance25 wait <task-id>       # 等待并下载
-vgc seedance25 cancel <task-id>     # 取消排队中的任务
-vgc task status seedance25 <id>     # 同上，跨服务商统一写法
+vgc seedance status <task-id>     # 查询单个任务
+vgc seedance wait <task-id>       # 等待并下载
+vgc seedance cancel <task-id>     # 取消排队中的任务
+vgc task status seedance <id>     # 同上，跨服务商统一写法
 ```
 
 ### Seedance 专有
 
 ```bash
-vgc seedance25 t2v -p "..." --draft --name preview   # 便宜的 480p 样片
-vgc seedance25 draft-to-video --task-id <draft-id> --name final
+vgc seedance t2v -p "..." --draft --name preview   # 便宜的 480p 样片
+vgc seedance draft-to-video --task-id <draft-id> --name final
 ```
 
 ### magi2 专有
@@ -190,11 +190,11 @@ vgc log find "cgt-2025"
 
 | 服务商 | 图片 | 视频 | 音频 |
 |---|---|---|---|
-| seedance25 | 本地文件（base64）、`asset://`、URL | 仅 `asset://`、`tos://`、URL | 本地文件（base64）、`asset://`、URL |
+| seedance | 本地文件（base64）、`asset://`、URL | 仅 `asset://`、`tos://`、URL | 本地文件（base64）、`asset://`、URL |
 | happywan | 本地文件（base64）、`oss://`、URL | 仅 `oss://`、URL | 本地文件（base64）、`oss://`、URL |
 | magi2 | 本地文件（自动上传）、`asset://`、URL | 本地文件（自动上传）、`asset://`、URL | 本地文件（自动上传）、`asset://`、URL |
 
-seedance25 和 happywan 会拒绝本地视频，因为两者的 API 都不接受内联视频。请把片段上传到对应服务商的素材库后传引用，或放到公网 URL。
+seedance 和 happywan 会拒绝本地视频，因为两者的 API 都不接受内联视频。请把片段上传到对应服务商的素材库后传引用，或放到公网 URL。
 
 magi2 完全不接受内联 base64，所以本地文件会即时上传并作为 `asset://<id>` 使用。本 CLI 不维护素材账本：该 ID 仅用于当次请求。
 
@@ -203,7 +203,7 @@ magi2 完全不接受内联 base64，所以本地文件会即时上传并作为 
 `--prompt` 与 `--prompt-file` 互斥。长提示词或含大量引号的提示词请用 `--prompt-file`，以避开 shell 转义和操作系统命令行长度限制：
 
 ```bash
-vgc seedance25 t2v --prompt-file /tmp/prompt.txt --name scene01
+vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
 ```
 
 命令行长度上限在 Windows 上约 32K 字符，在 Linux 上约 2M 字符，且统计的是整条命令行。5000 字的提示词在两者下都安全。
@@ -223,7 +223,7 @@ vgc seedance25 t2v --prompt-file /tmp/prompt.txt --name scene01
     "poll_failures": 5
   },
   "providers": {
-    "seedance25": {
+    "seedance": {
       "api_key": "",
       "base_url": "https://ark.cn-beijing.volces.com/api/v3",
       "defaults": { "model": "seedance_2_5", "resolution": "480p", "ratio": "adaptive", "duration": 5 }
@@ -259,7 +259,7 @@ vgc seedance25 t2v --prompt-file /tmp/prompt.txt --name scene01
 
 | 变量 | 用途 |
 |---|---|
-| `VGC_SEEDANCE25_API_KEY` | 方舟 API Key |
+| `VGC_SEEDANCE_API_KEY` | 方舟 API Key |
 | `VGC_HAPPYWAN_API_KEY` | 百炼 API Key |
 | `VGC_HAPPYWAN_BASE_URL` | 百炼接入点地址 |
 | `VGC_MAGI2_API_KEY` | Sand AI API Key |

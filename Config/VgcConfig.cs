@@ -53,8 +53,8 @@ public sealed class RuntimeConfig
 
 public sealed class ProvidersConfig
 {
-    [JsonPropertyName("seedance25")]
-    public SeedanceConfig Seedance25 { get; set; } = new();
+    [JsonPropertyName("seedance")]
+    public SeedanceConfig Seedance { get; set; } = new();
 
     [JsonPropertyName("happywan")]
     public HappyWanConfig HappyWan { get; set; } = new();

@@ -204,7 +204,7 @@ public static class TaskCommand
     {
         return new Argument<string>("provider")
         {
-            Description = "The provider: seedance25, happywan, or magi2.",
+            Description = "The provider: seedance, happywan, or magi2.",
         };
     }
 
@@ -212,12 +212,12 @@ public static class TaskCommand
     {
         return name.ToLowerInvariant() switch
         {
-            "seedance25" => new Seedance25Provider(),
+            "seedance" => new SeedanceProvider(),
             "happywan" => new HappyWanProvider(),
             "magi2" => new Magi2Provider(),
             _ => throw VgcException.Usage(
                 $"Unknown provider '{name}'.",
-                "Available providers: seedance25, happywan, magi2."),
+                "Available providers: seedance, happywan, magi2."),
         };
     }
 

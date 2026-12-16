@@ -17,11 +17,11 @@ namespace Vgc.Providers.Seedance;
 /// positionally (<c>@image1</c>, <c>@video1</c>, <c>@audio1</c>), and Ark
 /// carries no numbering of its own, so array position is the only mapping.
 /// </summary>
-public sealed class Seedance25Provider : IVideoProvider
+public sealed class SeedanceProvider : IVideoProvider
 {
     private const string TasksPath = "/contents/generations/tasks";
 
-    public string Name => "seedance25";
+    public string Name => "seedance";
     public string Description => "Volcengine Ark Seedance 2.5 / 2.0 video generation.";
 
     public IReadOnlyList<GenerationMode> SupportedModes =>
@@ -42,7 +42,7 @@ public sealed class Seedance25Provider : IVideoProvider
         VgcConfig config,
         CancellationToken ct)
     {
-        var cfg = config.Providers.Seedance25;
+        var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
         var model = SeedanceModels.Find(request.Model ?? cfg.Defaults.Model);
 
@@ -160,9 +160,9 @@ public sealed class Seedance25Provider : IVideoProvider
             }
         }
 
-        var duration = request.Duration ?? config.Providers.Seedance25.Defaults.Duration;
-        var resolution = request.Resolution ?? config.Providers.Seedance25.Defaults.Resolution;
-        var ratio = request.Ratio ?? config.Providers.Seedance25.Defaults.Ratio;
+        var duration = request.Duration ?? config.Providers.Seedance.Defaults.Duration;
+        var resolution = request.Resolution ?? config.Providers.Seedance.Defaults.Resolution;
+        var ratio = request.Ratio ?? config.Providers.Seedance.Defaults.Ratio;
 
         ValidateDuration(duration, model);
         resolution = ValidateResolution(resolution, model);
@@ -263,7 +263,7 @@ public sealed class Seedance25Provider : IVideoProvider
 
     public async Task<TaskStatusInfo> GetTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
-        var cfg = config.Providers.Seedance25;
+        var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
         var baseUrl = cfg.BaseUrl.TrimEnd('/');
 
@@ -288,7 +288,7 @@ public sealed class Seedance25Provider : IVideoProvider
 
     public async Task CancelTaskAsync(string taskId, VgcConfig config, CancellationToken ct)
     {
-        var cfg = config.Providers.Seedance25;
+        var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
         var baseUrl = cfg.BaseUrl.TrimEnd('/');
 
@@ -306,7 +306,7 @@ public sealed class Seedance25Provider : IVideoProvider
         VgcConfig config,
         CancellationToken ct)
     {
-        var cfg = config.Providers.Seedance25;
+        var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
         var baseUrl = cfg.BaseUrl.TrimEnd('/');
 
@@ -364,7 +364,7 @@ public sealed class Seedance25Provider : IVideoProvider
         VgcConfig config,
         CancellationToken ct)
     {
-        var cfg = config.Providers.Seedance25;
+        var cfg = config.Providers.Seedance;
         var apiKey = RequireApiKey(cfg.ApiKey);
         var baseUrl = cfg.BaseUrl.TrimEnd('/');
 
@@ -467,16 +467,16 @@ public sealed class Seedance25Provider : IVideoProvider
                 {
                     throw VgcException.Network(
                         $"Task {taskId} could not be polled after {consecutiveFailures} consecutive failures: {ex.Message}",
-                        $"The task may still be running. Query it later with 'vgc seedance25 status {taskId}'.");
+                        $"The task may still be running. Query it later with 'vgc seedance status {taskId}'.");
                 }
                 if (DateTime.UtcNow >= deadline)
                 {
                     throw VgcException.Timeout(
                         $"Task {taskId} did not finish within {request.TimeoutSeconds}s (last status: {lastStatus ?? "unknown"}).",
-                        $"The task may still be running. Query it later with 'vgc seedance25 status {taskId}'.");
+                        $"The task may still be running. Query it later with 'vgc seedance status {taskId}'.");
                 }
                 Cli.Output.Progress(
-                    $"[seedance25] poll failed ({consecutiveFailures}/{request.PollFailures}), retrying: {ex.Message}");
+                    $"[seedance] poll failed ({consecutiveFailures}/{request.PollFailures}), retrying: {ex.Message}");
                 await Task.Delay(interval, ct);
                 continue;
             }
@@ -499,10 +499,10 @@ public sealed class Seedance25Provider : IVideoProvider
             {
                 throw VgcException.Timeout(
                     $"Task {taskId} did not finish within {request.TimeoutSeconds}s (last status: {status}).",
-                    $"The task may still be running. Query it later with 'vgc seedance25 status {taskId}'.");
+                    $"The task may still be running. Query it later with 'vgc seedance status {taskId}'.");
             }
 
-            Cli.Output.Progress($"[seedance25] task {taskId} status={status}");
+            Cli.Output.Progress($"[seedance] task {taskId} status={status}");
             await Task.Delay(interval, ct);
         }
     }
@@ -569,8 +569,8 @@ public sealed class Seedance25Provider : IVideoProvider
         {
             throw VgcException.Config(
                 "No Seedance API key is configured.",
-                "Set it with 'vgc config set providers.seedance25.api_key <key>', "
-                + "or export VGC_SEEDANCE25_API_KEY. Get a key at https://ark.volcengine.com/region:cn-beijing/apikey");
+                "Set it with 'vgc config set providers.seedance.api_key <key>', "
+                + "or export VGC_SEEDANCE_API_KEY. Get a key at https://ark.volcengine.com/region:cn-beijing/apikey");
         }
         return apiKey;
     }

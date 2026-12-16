@@ -88,10 +88,10 @@ public static class ConfigLoader
     /// </summary>
     public static void ApplyEnvironmentOverrides(VgcConfig config)
     {
-        var seedanceKey = Environment.GetEnvironmentVariable("VGC_SEEDANCE25_API_KEY");
+        var seedanceKey = Environment.GetEnvironmentVariable("VGC_SEEDANCE_API_KEY");
         if (!string.IsNullOrWhiteSpace(seedanceKey))
         {
-            config.Providers.Seedance25.ApiKey = seedanceKey;
+            config.Providers.Seedance.ApiKey = seedanceKey;
         }
 
         var happywanKey = Environment.GetEnvironmentVariable("VGC_HAPPYWAN_API_KEY");

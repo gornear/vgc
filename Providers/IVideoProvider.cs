@@ -34,7 +34,7 @@ public static class Polling
 /// </summary>
 public interface IVideoProvider
 {
-    /// <summary>The command name, e.g. <c>seedance25</c>.</summary>
+    /// <summary>The command name, e.g. <c>seedance</c>.</summary>
     string Name { get; }
 
     /// <summary>One-line description shown in help.</summary>

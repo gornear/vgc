@@ -31,7 +31,7 @@ public static class ProviderCommands
         }
 
         // Seedance-only verbs.
-        if (provider is Providers.Seedance.Seedance25Provider seedance)
+        if (provider is Providers.Seedance.SeedanceProvider seedance)
         {
             root.Subcommands.Add(BuildDraftToVideoCommand(seedance, options));
         }
@@ -88,7 +88,7 @@ public static class ProviderCommands
             Description = "Content-safety identifier, 1-64 printable ASCII characters.",
         };
 
-        if (provider.Name == "seedance25")
+        if (provider.Name == "seedance")
         {
             // Draft applies to text, frame, and reference generation alike.
             command.Options.Add(draft);
@@ -114,7 +114,7 @@ public static class ProviderCommands
             {
                 var request = GenerateCommand.BuildRequest(parse, options, provider.Name, mode);
 
-                if (provider.Name == "seedance25")
+                if (provider.Name == "seedance")
                 {
                     request = request with
                     {
@@ -152,7 +152,7 @@ public static class ProviderCommands
     }
 
     private static Command BuildDraftToVideoCommand(
-        Providers.Seedance.Seedance25Provider provider,
+        Providers.Seedance.SeedanceProvider provider,
         GenerateCommand.Options options)
     {
         var command = new Command(
@@ -212,7 +212,7 @@ public static class ProviderCommands
             var taskName = parse.GetValue(name);
             if (string.IsNullOrWhiteSpace(taskName))
             {
-                taskName = TaskLogger.DefaultName("seedance25", "draft-to-video");
+                taskName = TaskLogger.DefaultName("seedance", "draft-to-video");
             }
 
             try
@@ -231,7 +231,7 @@ public static class ProviderCommands
                 {
                     Timestamp = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
                     Name = taskName,
-                    Provider = "seedance25",
+                    Provider = "seedance",
                     Mode = "draft-to-video",
                     TaskId = result.TaskId,
                     Status = result.Status,
@@ -246,7 +246,7 @@ public static class ProviderCommands
                 return Output.Success(new OutputEnvelope
                 {
                     Ok = true,
-                    Provider = "seedance25",
+                    Provider = "seedance",
                     Mode = "draft-to-video",
                     Name = taskName,
                     TaskId = result.TaskId,
