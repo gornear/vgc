@@ -57,7 +57,7 @@ public sealed class Magi2Provider : ProviderBase
         var body = await BuildBodyAsync(request, model, config, http, apiKey, baseUrl, ct);
         var createDoc = await http.SendJsonAsync(
             HttpMethod.Post, baseUrl + GenerationsPath, apiKey, body,
-            ProviderJsonContext.Default.Magi2Request, retryable: false, ct);
+            ProviderJsonContext.Default.Magi2Request, retryable: false, ct, submission: true);
         var taskId = ExtractTaskId(createDoc.RootElement)
             ?? throw VgcException.Api("MissingTaskId", "The create-generation response had no task id.");
         return new Submission

@@ -60,7 +60,7 @@ public static class ConfigCommand
                     Ok = true,
                     Mode = "config.generate",
                     Data = Output.Json(
-                        new ConfigPathResult { Path = Path.GetFullPath(target), Exists = true },
+                        new ConfigPathResult { Path = Path.GetFullPath(target), Exists = File.Exists(target) },
                         VgcJsonContext.Default.ConfigPathResult),
                 });
             }

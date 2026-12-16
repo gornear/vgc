@@ -24,9 +24,10 @@ public sealed class RetryPolicyTests
 
         var ex = await Assert.ThrowsAsync<VgcException>(() => http.SendJsonAsync(
             HttpMethod.Post, "https://example.test/tasks", "key", body,
-            ProviderJsonContext.Default.SeedanceRequest, retryable: false, CancellationToken.None));
+            ProviderJsonContext.Default.SeedanceRequest, retryable: false, CancellationToken.None,
+            submission: true));
 
-        Assert.Equal("SubmissionUnknown", ex.Code);
+        Assert.Equal("HTTP503", ex.Code);
         Assert.Equal(ExitCode.Api, ex.ExitCode);
         Assert.Contains("billed twice", ex.Hint);
         Assert.Single(handler.Requests);
@@ -78,5 +79,47 @@ public sealed class RetryPolicyTests
 
         Assert.Equal("t-1", doc.RootElement.GetProperty("id").GetString());
         Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public async Task Non_idempotent_post_is_not_retried_on_429()
+    {
+        var handler = FakeHttpHandler.RespondSequence(
+            FakeHttpHandler.Status(HttpStatusCode.TooManyRequests),
+            FakeHttpHandler.Json(HttpStatusCode.OK, """{"id":"t-1"}"""));
+
+        using var http = new HttpHelper(handler, maxRetries: 5);
+        var body = new SeedanceRequest
+        {
+            Model = "doubao-seedance-2-5-260628",
+            Content = [new SeedanceContent { Type = "text", Text = "a cat" }],
+        };
+
+        var ex = await Assert.ThrowsAsync<VgcException>(() => http.SendJsonAsync(
+            HttpMethod.Post, "https://example.test/tasks", "key", body,
+            ProviderJsonContext.Default.SeedanceRequest, retryable: false, CancellationToken.None,
+            submission: true));
+
+        Assert.Equal("HTTP429", ex.Code);
+        Assert.Equal(ExitCode.Api, ex.ExitCode);
+        Assert.Contains("billed twice", ex.Hint);
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_cancel_call_keeps_the_provider_error_code_on_503()
+    {
+        var handler = FakeHttpHandler.RespondSequence(
+            FakeHttpHandler.Status(HttpStatusCode.ServiceUnavailable));
+
+        using var http = new HttpHelper(handler, maxRetries: 5);
+
+        var ex = await Assert.ThrowsAsync<VgcException>(() => http.SendJsonAsync(
+            HttpMethod.Post, "https://example.test/tasks/t-1/cancel", "key",
+            retryable: false, CancellationToken.None));
+
+        Assert.Equal("HTTP503", ex.Code);
+        Assert.Null(ex.Hint);
+        Assert.Single(handler.Requests);
     }
 }

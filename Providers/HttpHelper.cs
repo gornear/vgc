@@ -88,9 +88,10 @@ public sealed class HttpHelper : IDisposable
         JsonTypeInfo<TBody> bodyTypeInfo,
         bool retryable,
         CancellationToken ct,
-        IReadOnlyDictionary<string, string>? extraHeaders = null)
+        IReadOnlyDictionary<string, string>? extraHeaders = null,
+        bool submission = false)
     {
-        using var response = await SendAsync(method, url, apiKey, body, bodyTypeInfo, retryable, ct, extraHeaders);
+        using var response = await SendAsync(method, url, apiKey, body, bodyTypeInfo, retryable, ct, extraHeaders, submission);
         return await ReadJsonAsync(response, ct);
     }
 
@@ -122,7 +123,8 @@ public sealed class HttpHelper : IDisposable
         JsonTypeInfo<TBody>? bodyTypeInfo,
         bool retryable,
         CancellationToken ct,
-        IReadOnlyDictionary<string, string>? extraHeaders = null)
+        IReadOnlyDictionary<string, string>? extraHeaders = null,
+        bool submission = false)
     {
         var attempt = 0;
 
@@ -208,11 +210,15 @@ public sealed class HttpHelper : IDisposable
             }
 
             response.Dispose();
-            if (!retryable && status is 429 or 503)
+            if (submission && status is 429 or 503)
             {
+                // A create-task call that got 429/503 may or may not have been
+                // accepted. Keep the provider's own error code when the body
+                // carries one, and add the billing warning on top.
+                var mapped = MapError(status, errorText);
                 throw new VgcException(
-                    "SubmissionUnknown",
-                    $"The server answered HTTP {status} to a request that may already have been accepted: {Truncate(errorText, 500)}",
+                    mapped.Code,
+                    mapped.Message,
                     Core.ExitCode.Api,
                     "The request may have reached the server. Check the provider's task list before retrying, to avoid being billed twice.")
                 {

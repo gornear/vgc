@@ -40,7 +40,11 @@ public sealed class FakeHttpHandler : HttpMessageHandler
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Requests.Add(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (Requests)
+        {
+            Requests.Add(request);
+        }
         if (_responder is not null)
         {
             return Task.FromResult(_responder(request));

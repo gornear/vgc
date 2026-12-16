@@ -55,7 +55,7 @@ public sealed class HappyWanProvider : ProviderBase
         var asyncHeader = new Dictionary<string, string> { ["X-DashScope-Async"] = "enable" };
         var createDoc = await http.SendJsonAsync(
             HttpMethod.Post, baseUrl + CreatePath, apiKey, body,
-            ProviderJsonContext.Default.HappyWanRequest, retryable: false, ct, asyncHeader);
+            ProviderJsonContext.Default.HappyWanRequest, retryable: false, ct, asyncHeader, submission: true);
         var taskId = ExtractTaskId(createDoc.RootElement)
             ?? throw VgcException.Api("MissingTaskId", "The create-task response had no task_id.");
         return new Submission

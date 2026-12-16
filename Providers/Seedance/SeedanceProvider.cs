@@ -60,7 +60,7 @@ public sealed class SeedanceProvider : ProviderBase
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var createDoc = await http.SendJsonAsync(
             HttpMethod.Post, baseUrl + TasksPath, apiKey, body,
-            ProviderJsonContext.Default.SeedanceRequest, retryable: false, ct);
+            ProviderJsonContext.Default.SeedanceRequest, retryable: false, ct, submission: true);
         var taskId = GetString(createDoc.RootElement, "id")
             ?? throw VgcException.Api("MissingTaskId", "The create-task response had no id.");
         return new Submission
@@ -311,7 +311,7 @@ public sealed class SeedanceProvider : ProviderBase
         var body = new SeedanceDraftRequest { DraftTaskId = draftTaskId };
         var createDoc = await http.SendJsonAsync(
             HttpMethod.Post, $"{baseUrl}{TasksPath}/draft", apiKey, body,
-            ProviderJsonContext.Default.SeedanceDraftRequest, retryable: false, ct);
+            ProviderJsonContext.Default.SeedanceDraftRequest, retryable: false, ct, submission: true);
 
         var taskId = GetString(createDoc.RootElement, "id")
             ?? throw VgcException.Api("MissingTaskId", "The draft-to-video response had no id.");
