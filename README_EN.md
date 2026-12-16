@@ -337,3 +337,7 @@ it with `vgc <provider> status <id>`, or resume with `vgc <provider> wait <id>`.
 
 Log reads merge a task's `submitted` and `terminal` records into one entry.
 
+
+# Testing
+
+Tested on Debian 13.

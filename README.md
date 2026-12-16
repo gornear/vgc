@@ -307,3 +307,7 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
 找回，再用 `vgc <provider> status <id>` 查询，或直接 `vgc <provider> wait <id>` 续等。
 
 日志读取时会把同一任务的 `submitted` 与 `terminal` 记录合并为一条呈现。
+
+# 测试
+
+已在 Debian 13 通过。
