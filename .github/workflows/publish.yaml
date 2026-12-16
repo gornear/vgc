@@ -52,8 +52,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
 
+      # TreatWarningsAsErrors makes an AOT or trim warning fail the build. The
+      # baseline is zero warnings, so any new one is a regression.
       - name: Publish (Native AOT)
-        run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage
+        run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage -p:TreatWarningsAsErrors=true
+      # AOT defects surface at runtime, so the native binary is exercised here.
+      - name: Smoke test the native binary
+        if: matrix.rid != 'win-x64'
+        run: ./scripts/aot-smoke.sh ./stage/${{ matrix.executable_name }}
 
       # The .dbg symbol file is larger than the binary and is of no use to a
       # user, so it is dropped before packaging.
