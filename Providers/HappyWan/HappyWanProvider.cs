@@ -55,7 +55,8 @@ public sealed class HappyWanProvider : IVideoProvider
         // it answers synchronously, which video generation does not support.
         var asyncHeader = new Dictionary<string, string> { ["X-DashScope-Async"] = "enable" };
         var createDoc = await http.SendJsonAsync(
-            HttpMethod.Post, baseUrl + CreatePath, apiKey, body, retryable: false, ct, asyncHeader);
+            HttpMethod.Post, baseUrl + CreatePath, apiKey, body,
+            ProviderJsonContext.Default.HappyWanRequest, retryable: false, ct, asyncHeader);
 
         var taskId = ExtractTaskId(createDoc.RootElement)
             ?? throw VgcException.Api("MissingTaskId", "The create-task response had no task_id.");
@@ -222,7 +223,7 @@ public sealed class HappyWanProvider : IVideoProvider
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var doc = await http.SendJsonAsync(
-            HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, null, retryable: true, ct);
+            HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: true, ct);
 
         var output = doc.RootElement.TryGetProperty("output", out var o) ? o : doc.RootElement;
         return new TaskStatusInfo
@@ -247,7 +248,7 @@ public sealed class HappyWanProvider : IVideoProvider
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         await http.SendJsonAsync(
-            HttpMethod.Post, $"{baseUrl}{TasksPath}/{taskId}/cancel", apiKey, null, retryable: false, ct);
+            HttpMethod.Post, $"{baseUrl}{TasksPath}/{taskId}/cancel", apiKey, retryable: false, ct);
     }
 
     public async Task<GenerateResult> WaitAndDownloadAsync(
@@ -330,7 +331,7 @@ public sealed class HappyWanProvider : IVideoProvider
             try
             {
                 var doc = await http.SendJsonAsync(
-                    HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, null, retryable: false, ct);
+                    HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: false, ct);
                 output = doc.RootElement.TryGetProperty("output", out var o)
                     ? o.Clone()
                     : doc.RootElement.Clone();

@@ -54,7 +54,8 @@ public sealed class Magi2Provider : IVideoProvider
 
         var started = DateTime.UtcNow;
         var createDoc = await http.SendJsonAsync(
-            HttpMethod.Post, baseUrl + GenerationsPath, apiKey, body, retryable: false, ct);
+            HttpMethod.Post, baseUrl + GenerationsPath, apiKey, body,
+            ProviderJsonContext.Default.Magi2Request, retryable: false, ct);
 
         var taskId = ExtractTaskId(createDoc.RootElement)
             ?? throw VgcException.Api("MissingTaskId", "The create-generation response had no task id.");
@@ -317,7 +318,7 @@ public sealed class Magi2Provider : IVideoProvider
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var doc = await http.SendJsonAsync(
-            HttpMethod.Get, baseUrl + BalancePath, apiKey, null, retryable: true, ct);
+            HttpMethod.Get, baseUrl + BalancePath, apiKey, retryable: true, ct);
 
         var root = doc.RootElement;
         var balance = root.TryGetProperty("balance", out var b) ? b.ToString() : "unknown";
@@ -336,7 +337,7 @@ public sealed class Magi2Provider : IVideoProvider
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var doc = await http.SendJsonAsync(
-            HttpMethod.Get, $"{baseUrl}{GenerationsPath}/{taskId}", apiKey, null, retryable: true, ct);
+            HttpMethod.Get, $"{baseUrl}{GenerationsPath}/{taskId}", apiKey, retryable: true, ct);
 
         var root = doc.RootElement;
         var output = root.TryGetProperty("output", out var o) ? o : root;
@@ -444,7 +445,7 @@ public sealed class Magi2Provider : IVideoProvider
             try
             {
                 var doc = await http.SendJsonAsync(
-                    HttpMethod.Get, $"{baseUrl}{GenerationsPath}/{taskId}", apiKey, null, retryable: false, ct);
+                    HttpMethod.Get, $"{baseUrl}{GenerationsPath}/{taskId}", apiKey, retryable: false, ct);
                 root = doc.RootElement.Clone();
                 consecutiveFailures = 0;
             }

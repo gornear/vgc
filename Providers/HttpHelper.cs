@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Vgc.Core;
 
 namespace Vgc.Providers;
@@ -60,19 +61,41 @@ public sealed class HttpHelper : IDisposable
             : new HttpClient(handler) { Timeout = DownloadTimeout };
     }
 
-    /// <summary>
-    /// Send a request and return the parsed JSON body.
-    /// </summary>
+    /// <summary>Send a request with no body and return the parsed JSON response.</summary>
     public async Task<JsonDocument> SendJsonAsync(
         HttpMethod method,
         string url,
         string? apiKey,
-        object? body,
         bool retryable,
         CancellationToken ct,
         IReadOnlyDictionary<string, string>? extraHeaders = null)
     {
-        using var response = await SendAsync(method, url, apiKey, body, retryable, ct, extraHeaders);
+        using var response = await SendAsync<object>(method, url, apiKey, null, null, retryable, ct, extraHeaders);
+        return await ReadJsonAsync(response, ct);
+    }
+
+    /// <summary>
+    /// Send a request whose body is serialized through a source-generated
+    /// <see cref="JsonTypeInfo{TBody}"/>. Binding the type at compile time is
+    /// what keeps Native AOT from needing a runtime type lookup, and it turns a
+    /// missing <c>JsonSerializable</c> registration into a compile error.
+    /// </summary>
+    public async Task<JsonDocument> SendJsonAsync<TBody>(
+        HttpMethod method,
+        string url,
+        string? apiKey,
+        TBody body,
+        JsonTypeInfo<TBody> bodyTypeInfo,
+        bool retryable,
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? extraHeaders = null)
+    {
+        using var response = await SendAsync(method, url, apiKey, body, bodyTypeInfo, retryable, ct, extraHeaders);
+        return await ReadJsonAsync(response, ct);
+    }
+
+    private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response, CancellationToken ct)
+    {
         var text = await response.Content.ReadAsStringAsync(ct);
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -91,11 +114,12 @@ public sealed class HttpHelper : IDisposable
     }
 
     /// <summary>Send a request and return the raw response.</summary>
-    public async Task<HttpResponseMessage> SendAsync(
+    public async Task<HttpResponseMessage> SendAsync<TBody>(
         HttpMethod method,
         string url,
         string? apiKey,
-        object? body,
+        TBody? body,
+        JsonTypeInfo<TBody>? bodyTypeInfo,
         bool retryable,
         CancellationToken ct,
         IReadOnlyDictionary<string, string>? extraHeaders = null)
@@ -118,9 +142,9 @@ public sealed class HttpHelper : IDisposable
                     request.Headers.TryAddWithoutValidation(key, value);
                 }
             }
-            if (body is not null)
+            if (body is not null && bodyTypeInfo is not null)
             {
-                var json = JsonSerializer.Serialize(body, body.GetType(), ProviderJsonContext.Default);
+                var json = JsonSerializer.Serialize(body, bodyTypeInfo);
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
             }
 

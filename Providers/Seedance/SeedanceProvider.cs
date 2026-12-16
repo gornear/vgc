@@ -53,7 +53,8 @@ public sealed class SeedanceProvider : IVideoProvider
         var started = DateTime.UtcNow;
 
         var createDoc = await http.SendJsonAsync(
-            HttpMethod.Post, baseUrl + TasksPath, apiKey, body, retryable: false, ct);
+            HttpMethod.Post, baseUrl + TasksPath, apiKey, body,
+            ProviderJsonContext.Default.SeedanceRequest, retryable: false, ct);
 
         var taskId = GetString(createDoc.RootElement, "id")
             ?? throw VgcException.Api("MissingTaskId", "The create-task response had no id.");
@@ -269,7 +270,7 @@ public sealed class SeedanceProvider : IVideoProvider
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         var doc = await http.SendJsonAsync(
-            HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, null, retryable: true, ct);
+            HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: true, ct);
 
         var root = doc.RootElement;
         return new TaskStatusInfo
@@ -294,7 +295,7 @@ public sealed class SeedanceProvider : IVideoProvider
 
         using var http = new HttpHelper(config.Runtime.HttpRetries);
         await http.SendJsonAsync(
-            HttpMethod.Delete, $"{baseUrl}{TasksPath}/{taskId}", apiKey, null, retryable: false, ct);
+            HttpMethod.Delete, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: false, ct);
     }
 
     public async Task<GenerateResult> WaitAndDownloadAsync(
@@ -373,7 +374,8 @@ public sealed class SeedanceProvider : IVideoProvider
 
         var body = new SeedanceDraftRequest { DraftTaskId = draftTaskId };
         var createDoc = await http.SendJsonAsync(
-            HttpMethod.Post, $"{baseUrl}{TasksPath}/draft", apiKey, body, retryable: false, ct);
+            HttpMethod.Post, $"{baseUrl}{TasksPath}/draft", apiKey, body,
+            ProviderJsonContext.Default.SeedanceDraftRequest, retryable: false, ct);
 
         var taskId = GetString(createDoc.RootElement, "id")
             ?? throw VgcException.Api("MissingTaskId", "The draft-to-video response had no id.");
@@ -453,7 +455,7 @@ public sealed class SeedanceProvider : IVideoProvider
             try
             {
                 var doc = await http.SendJsonAsync(
-                    HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, null, retryable: false, ct);
+                    HttpMethod.Get, $"{baseUrl}{TasksPath}/{taskId}", apiKey, retryable: false, ct);
                 root = doc.RootElement.Clone();
                 consecutiveFailures = 0;
             }
