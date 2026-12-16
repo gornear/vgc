@@ -70,7 +70,7 @@ vgc seedance r2v \
 
 ### 2. 始终传 `--name`
 
-`--name` 决定日志文件名。它是日后找回任务 ID 的唯一途径，对 Seedance 的样片模式尤其重要：把样片转成成片必须提供样片任务 ID。
+`--name` 决定日志文件名。它是日后找回任务 ID 最可靠的途径，对 Seedance 的样片模式尤其重要：把样片转成成片必须提供样片任务 ID。
 
 ```bash
 vgc seedance t2v -p "..." --name scene01_wide --draft
@@ -78,7 +78,8 @@ vgc seedance t2v -p "..." --name scene01_wide --draft
 vgc log show --name scene01_wide
 ```
 
-不传 `--name` 时会用时间戳命名，日志更难查找。
+不传 `--name` 时会用时间戳命名，日志更难查找。任务创建成功后 ID 会立即写入日志，
+所以即使忘了 `--name` 也能从 `vgc log list` 里翻到，只是不如指定名字方便。
 
 ### 3. 输出是 JSON
 

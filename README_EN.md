@@ -76,9 +76,9 @@ its own, so array position is the only mapping. **Never reorder them.**
 
 ### 2. Always pass `--name`
 
-`--name` names the log file. It is how a task id is recovered later, which
-matters most for Seedance draft mode: finishing a draft requires the draft task
-id.
+`--name` names the log file. It is the most reliable way to recover a task id
+later, which matters most for Seedance draft mode: finishing a draft requires
+the draft task id.
 
 ```bash
 vgc seedance t2v -p "..." --name scene01_wide --draft
@@ -86,7 +86,9 @@ vgc seedance t2v -p "..." --name scene01_wide --draft
 vgc log show --name scene01_wide
 ```
 
-Without `--name`, a timestamp name is used and the log is harder to find.
+Without `--name`, a timestamp name is used and the log is harder to find. The
+task id is written to the log the moment the task is created, so it can still be
+found with `vgc log list` — just less conveniently.
 
 ### 3. Output is JSON
 
