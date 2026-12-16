@@ -84,7 +84,8 @@ public static class PollRunner
                     throw Timeout(options, lastStatus);
                 }
                 Cli.Output.Progress(
-                    $"[{options.ProviderName}] poll failed ({consecutiveFailures}/{options.PollFailures}), retrying: {ex.Message}");
+                    $"[{options.ProviderName}] poll failed ({consecutiveFailures}/{options.PollFailures}), retrying: {ex.Message} "
+                    + FormatProgress(stopwatch.Elapsed, options.TimeoutSeconds));
                 await DelayAsync(interval, budget - stopwatch.Elapsed, ct);
                 continue;
             }
@@ -116,10 +117,21 @@ public static class PollRunner
                 throw Timeout(options, lastStatus);
             }
 
-            Cli.Output.Progress($"[{options.ProviderName}] task {options.TaskId} status={state.Status}");
+            Cli.Output.Progress(
+                $"[{options.ProviderName}] task {options.TaskId} status={state.Status} "
+                + FormatProgress(stopwatch.Elapsed, options.TimeoutSeconds));
             await DelayAsync(interval, budget - stopwatch.Elapsed, ct);
         }
     }
+
+    /// <summary>
+    /// Format the elapsed/total wait suffix shown on every progress line, e.g.
+    /// <c>(120s/1800s)</c>. Elapsed is real wall-clock time since polling
+    /// began, not poll count times interval, so it matches the deadline the
+    /// runner actually enforces.
+    /// </summary>
+    private static string FormatProgress(TimeSpan elapsed, int timeoutSeconds)
+        => $"({(int)elapsed.TotalSeconds}s/{timeoutSeconds}s)";
 
     private static async Task DelayAsync(TimeSpan interval, TimeSpan remaining, CancellationToken ct)
     {

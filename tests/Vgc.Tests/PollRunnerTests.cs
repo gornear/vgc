@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using Vgc.Cli;
 using Vgc.Core;
 using Vgc.Providers;
 using Xunit;
 
 namespace Vgc.Tests;
 
+[Collection("cli")]
 public sealed class PollRunnerTests
 {
     private static PollOptions Options(int timeoutSeconds, double intervalSeconds, int pollFailures = 5) => new()
@@ -91,6 +93,44 @@ public sealed class PollRunnerTests
 
         Assert.Equal("NetworkError", ex.Code);
         Assert.Equal("t-1", ex.TaskId);
+    }
+
+    [Fact]
+    public async Task Progress_lines_show_elapsed_and_total_seconds()
+    {
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        Output.Use(stdout, stderr);
+        try
+        {
+            var options = Options(timeoutSeconds: 30, intervalSeconds: 0.01, pollFailures: 2);
+            var calls = 0;
+
+            await PollRunner.RunAsync(
+                _ =>
+                {
+                    calls++;
+                    if (calls == 1)
+                    {
+                        throw VgcException.Network("boom");
+                    }
+                    return Task.FromResult(new PollState
+                    {
+                        Status = calls < 3 ? "running" : "succeeded",
+                    });
+                },
+                options,
+                CancellationToken.None);
+
+            var text = stderr.ToString();
+            Assert.Contains("poll failed (1/2), retrying: boom (", text);
+            Assert.Contains("status=running (", text);
+            Assert.Matches(@"\(\d+s/30s\)", text);
+        }
+        finally
+        {
+            Output.Use(Console.Out, Console.Error);
+        }
     }
 
     [Fact]
