@@ -97,15 +97,20 @@ vgc log show --name scene01_wide
   "seed": 12345,
   "resolution": "480p",
   "elapsed_sec": 87.3,
+  "overwritten": false,
   "log_path": "/path/logs/scene01_wide.json"
 }
 ```
+
+`overwritten` 表示本次下载是否覆盖了已存在的同名文件。`log_error` 仅在
+"视频已生成但日志写入失败"时出现，此时视频仍然有效。
 
 错误以 JSON 输出到 stderr：
 
 ```json
 {
   "ok": false,
+  "task_id": "cgt-2025...",
   "error": {
     "code": "ModelNotOpen",
     "message": "...",
@@ -114,6 +119,9 @@ vgc log show --name scene01_wide
   }
 }
 ```
+
+任务创建成功后若等待失败，`task_id` 会出现在错误信封里，可直接用
+`vgc <provider> wait <task-id>` 恢复，不必重新提交（避免重复计费）。
 
 ## 退出码
 
@@ -143,6 +151,8 @@ vgc log show --name scene01_wide
 | `extend` | 按提示词延长参考视频 |
 
 并非每个服务商都支持全部动词。`vgc <provider> --help` 会列出可用的。
+
+默认会覆盖同名输出文件；加 `--no-overwrite` 则拒绝覆盖并返回 `OutputExists`（退出码 4）。
 
 ### 任务管理
 
@@ -185,6 +195,9 @@ vgc log list
 vgc log show --name scene01_wide
 vgc log find "cgt-2025"
 ```
+
+每条记录带 `event` 字段：`submitted` 表示任务 ID 刚落盘，`terminal` 表示本次运行结束。
+`log show` / `log find` 会把同一任务的这两条合并为一条呈现。
 
 ## 参考素材规则
 
@@ -275,7 +288,7 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
 - 若响应带 `Retry-After` 头，优先采用该值
 - 幂等请求（查询、下载）在瞬时故障时重试
 - 非幂等请求（创建任务、上传素材）**仅在请求确定未送达服务器时**才重试，例如 DNS 解析失败或连接被拒。连接中途断开不重试，因为服务器可能已经执行
-- 429 和 503 表示服务器明确拒绝了请求且未执行，因此即使是非幂等请求也可安全重试
+- 创建任务收到 429 或 503 时**不重试**：服务端可能已经受理，重试会导致重复计费。此时返回服务商错误码，并在 `hint` 中提示先到控制台确认任务列表
 
 **第二层：轮询循环的容错**（`poll_failures`，默认 5）
 
@@ -284,4 +297,8 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
 - 连续失败超过 `poll_failures` 才放弃，报 `NetworkError`（退出码 7）
 - 只要总超时（`timeout`）未到，就继续下一轮轮询
 
-**退出时任务不会丢失**：即使报错退出，任务 ID 已写入日志。可用 `vgc log show --name <name>` 找回，再用 `vgc <provider> status <id>` 查询。
+**退出时任务不会丢失**：任务创建成功后立即写入一条 `event: "submitted"` 记录，
+即使进程随后被杀或等待超时，任务 ID 也已在日志里。可用 `vgc log show --name <name>`
+找回，再用 `vgc <provider> status <id>` 查询，或直接 `vgc <provider> wait <id>` 续等。
+
+日志读取时会把同一任务的 `submitted` 与 `terminal` 记录合并为一条呈现。

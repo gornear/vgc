@@ -105,15 +105,21 @@ Every command prints one envelope to stdout:
   "seed": 12345,
   "resolution": "480p",
   "elapsed_sec": 87.3,
+  "overwritten": false,
   "log_path": "/path/logs/scene01_wide.json"
 }
 ```
+
+`overwritten` says whether the download replaced an existing file. `log_error`
+appears only when the video was produced but its log entry could not be
+written; the video is still valid.
 
 Errors go to stderr as JSON:
 
 ```json
 {
   "ok": false,
+  "task_id": "cgt-2025...",
   "error": {
     "code": "ModelNotOpen",
     "message": "...",
@@ -122,6 +128,10 @@ Errors go to stderr as JSON:
   }
 }
 ```
+
+When a task was created but the wait failed, `task_id` appears in the error
+envelope. Resume it with `vgc <provider> wait <task-id>` instead of submitting
+again, which would be billed twice.
 
 ## Exit codes
 
@@ -152,6 +162,9 @@ Every provider exposes the same verbs:
 
 Not every provider supports every verb. `vgc <provider> --help` lists what is
 available.
+
+An existing output file is replaced by default; pass `--no-overwrite` to refuse
+and report `OutputExists` (exit code 4).
 
 ### Task management
 
@@ -194,6 +207,10 @@ vgc log list
 vgc log show --name scene01_wide
 vgc log find "cgt-2025"
 ```
+
+Each record carries an `event` field: `submitted` when the task id was first
+persisted, `terminal` when the run ended. `log show` / `log find` merge the two
+records of one task into a single entry.
 
 ## Long prompts
 
@@ -292,8 +309,9 @@ is never reported as failed because of a network hiccup.
   provably never reached the server**, such as a DNS failure or a refused
   connection. A reset mid-flight is not retried, because the server may have
   acted on it.
-- A 429 or 503 means the server refused the request without acting on it, so
-  those retry even for a non-idempotent call.
+- A create-task call that gets 429 or 503 is **not** retried: the server may
+  already have accepted it, and a retry would be billed twice. The provider's
+  own error code is returned, with a hint to check the task list first.
 
 **Layer 2: tolerance in the poll loop** (`poll_failures`, default 5)
 
@@ -303,7 +321,10 @@ is never reported as failed because of a network hiccup.
   reporting `NetworkError` (exit code 7).
 - As long as the overall `timeout` has not expired, polling continues.
 
-**A task is never lost on exit**: even when the command fails, the task id is
-already in the log. Recover it with `vgc log show --name <name>`, then query it
-with `vgc <provider> status <id>`.
+**A task is never lost on exit**: a `event: "submitted"` record is written the
+moment the task is created, so even a killed process or a timed-out wait leaves
+the task id in the log. Recover it with `vgc log show --name <name>`, then query
+it with `vgc <provider> status <id>`, or resume with `vgc <provider> wait <id>`.
+
+Log reads merge a task's `submitted` and `terminal` records into one entry.
 
