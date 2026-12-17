@@ -127,6 +127,18 @@ jobs:
       - name: List files
         run: ls -lh ./artifacts
 
+      # action-gh-release only adds assets, so a re-run of an older workflow
+      # would leave its stale archives (vgc-linux-x64.zip) next to the new
+      # versioned ones. Deleting the release first makes every publish start
+      # from a clean slate. The tag itself is untouched.
+      # action-gh-release 只追加资产，重跑旧 workflow 会把旧包（vgc-linux-x64.zip）
+      # 留在新版本包旁边。先删掉整个 release，保证每次发布都是干净的。
+      # 标签本身不受影响。
+      - name: Remove stale release
+        run: gh release delete "$GITHUB_REF_NAME" --yes --cleanup-tag=false || true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
