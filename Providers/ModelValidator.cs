@@ -56,4 +56,26 @@ public static class ModelValidator
         }
         return canonical;
     }
+
+    /// <summary>
+    /// Return the model's canonical spelling of a dynamic range, or throw when
+    /// the model has no such parameter or does not accept the value.
+    /// </summary>
+    public static string ValidateDynamicRange(string dynamicRange, ModelInfo model)
+    {
+        if (!model.SupportsDynamicRange || model.DynamicRanges.Count == 0)
+        {
+            throw VgcException.Usage(
+                $"{model.Key} has no dynamic-range parameter.");
+        }
+        var canonical = model.DynamicRanges.FirstOrDefault(
+            r => string.Equals(r, dynamicRange, StringComparison.OrdinalIgnoreCase));
+        if (canonical is null)
+        {
+            throw VgcException.Usage(
+                $"Dynamic range '{dynamicRange}' is not supported by {model.Key}. "
+                + $"Available: {string.Join(", ", model.DynamicRanges)}.");
+        }
+        return canonical;
+    }
 }

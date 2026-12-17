@@ -123,10 +123,19 @@ public sealed class HappyWanProvider : ProviderBase
         var duration = request.Duration ?? config.Providers.HappyWan.Defaults.Duration;
         var resolution = request.Resolution ?? config.Providers.HappyWan.Defaults.Resolution;
         var ratio = request.Ratio ?? config.Providers.HappyWan.Defaults.Ratio;
+        var dynamicRange = request.DynamicRange ?? config.Providers.HappyWan.Defaults.DynamicRange;
+        var outputFormat = request.OutputFormat ?? "mp4";
 
         ModelValidator.ValidateDuration(duration, model);
         resolution = ModelValidator.ValidateResolution(resolution, model);
         ratio = ModelValidator.ValidateRatio(ratio, model);
+        dynamicRange = ModelValidator.ValidateDynamicRange(dynamicRange, model);
+
+        // Cross-parameter rules the API rejects with an opaque error. The
+        // image-to-video mode cannot use the UHD/DCI 4K ratios.
+        HappyWanCombination.Validate(
+            model, resolution, ratio, dynamicRange, outputFormat,
+            allowFourKRatios: request.Mode != GenerationMode.I2v);
 
         var taskType = request.Mode switch
         {
@@ -144,7 +153,8 @@ public sealed class HappyWanProvider : ProviderBase
             Duration = duration,
             Audio = request.GenerateAudio ?? true,
             ReturnLastFrame = false,
-            OutputFormat = request.OutputFormat ?? "mp4",
+            OutputFormat = outputFormat,
+            DynamicRange = dynamicRange,
             Watermark = request.Watermark ?? false,
         };
 

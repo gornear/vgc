@@ -173,6 +173,9 @@ public sealed class HappyWanParameters
     [JsonPropertyName("output_format")]
     public string? OutputFormat { get; set; }
 
+    [JsonPropertyName("dynamic_range")]
+    public string? DynamicRange { get; set; }
+
     [JsonPropertyName("watermark")]
     public bool? Watermark { get; set; }
 }

@@ -95,11 +95,13 @@ public static class GenerateCommand
             },
             Resolution = new Option<string?>("--resolution", "-r")
             {
-                Description = "Output resolution. Defaults to the config value.",
+                Description = "Output resolution. Defaults to the config value. "
+                    + "4K is only available on happywan-prime.",
             },
             Ratio = new Option<string?>("--ratio")
             {
-                Description = "Aspect ratio. Defaults to the config value.",
+                Description = "Aspect ratio. Defaults to the config value. "
+                    + "UHD and DCI are only valid at resolution 4K.",
             },
             Duration = new Option<int?>("--duration", "-d")
             {
@@ -119,7 +121,8 @@ public static class GenerateCommand
             },
             OutputFormat = new Option<string?>("--output-format")
             {
-                Description = "Container format: mp4 or mov. Defaults to mp4.",
+                Description = "Container format: mp4 or mov. Defaults to mp4. "
+                    + "mov is not supported at resolution 4K.",
             },
             Output = new Option<string?>("--output", "-o")
             {

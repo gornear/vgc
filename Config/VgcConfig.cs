@@ -121,6 +121,10 @@ public sealed class HappyWanDefaults
 
     [JsonPropertyName("duration")]
     public int Duration { get; set; } = 5;
+
+    /// <summary>Dynamic range: sdr (default) or hdr. hdr requires 4K.</summary>
+    [JsonPropertyName("dynamic_range")]
+    public string DynamicRange { get; set; } = "sdr";
 }
 
 public sealed class Magi2Config

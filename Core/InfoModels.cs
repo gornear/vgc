@@ -23,6 +23,28 @@ public sealed class ModelInfo
     [JsonPropertyName("ratios")]
     public required List<string> Ratios { get; init; }
 
+    /// <summary>
+    /// Dynamic-range values the model accepts, e.g. <c>sdr</c> and <c>hdr</c>.
+    /// Empty when the model has no such parameter.
+    /// </summary>
+    [JsonPropertyName("dynamic_ranges")]
+    public List<string> DynamicRanges { get; init; } = [];
+
+    /// <summary>
+    /// Resolutions that are only valid on this model, e.g. <c>4K</c> on
+    /// happywan-prime. Reported so an agent can tell a model-specific tier
+    /// from a shared one.
+    /// </summary>
+    [JsonPropertyName("exclusive_resolutions")]
+    public List<string> ExclusiveResolutions { get; init; } = [];
+
+    /// <summary>
+    /// Ratios that are only valid at the model's exclusive resolution, e.g.
+    /// <c>UHD</c> and <c>DCI</c> at 4K.
+    /// </summary>
+    [JsonPropertyName("exclusive_ratios")]
+    public List<string> ExclusiveRatios { get; init; } = [];
+
     [JsonPropertyName("duration_min")]
     public required int DurationMin { get; init; }
 
@@ -49,6 +71,9 @@ public sealed class ModelInfo
 
     [JsonPropertyName("supports_output_format")]
     public bool SupportsOutputFormat { get; init; }
+
+    [JsonPropertyName("supports_dynamic_range")]
+    public bool SupportsDynamicRange { get; init; }
 }
 
 /// <summary>The result of uploading one local file to a provider's asset store.</summary>

@@ -177,6 +177,29 @@ vgc seedance draft-to-video --task-id <draft-id> --name final
 vgc magi2 upload --file ./hero.png   # -> asset://12345
 ```
 
+### HappyWan 专有：4K 与 HDR
+
+`happywan-prime` 支持 4K 输出，标准版 `happywan` 不支持。4K 视频为 10bit
+H.265/HEVC 编码，并可用 `--dynamic-range hdr` 输出 HDR。
+
+```bash
+vgc happywan t2v -p "..." -m happywan-prime -r 4K --ratio UHD --dynamic-range hdr --name shot4k
+```
+
+约束（vgc 会在本地拒绝，不会把请求发出去）：
+
+| 规则 | 说明 |
+|---|---|
+| `-r 4K` | 仅 `happywan-prime` 支持 |
+| `--ratio UHD` / `DCI` | 仅在 `-r 4K` 下有效；`UHD` 为 16:9，`DCI` 为 17:9 |
+| `--dynamic-range hdr` | 仅在 `-r 4K` 下有效，默认 `sdr` |
+| `--output-format mov` | 4K 下不支持，请用 `mp4` |
+| `i2v` + `UHD`/`DCI` | 图生视频不支持 UHD 4K 与 DCI 4K |
+
+4K 输出是 HEVC（10bit）。若用 ComfyUI 的 SaveVideo 保存，保持 `codec=auto`
+（默认）会原样保存 HEVC 而不转码，保留 10bit/HDR；手动选 `h264` 会转码并
+丢失 10bit/HDR。
+
 ### 配置
 
 ```bash
@@ -244,7 +267,7 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
     "happywan": {
       "api_key": "",
       "base_url": "https://<workspace>.<region>.maas.aliyuncs.com",
-      "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5 }
+      "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5, "dynamic_range": "sdr" }
     },
     "magi2": {
       "api_key": "",

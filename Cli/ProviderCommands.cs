@@ -87,6 +87,16 @@ public static class ProviderCommands
         {
             Description = "Content-safety identifier, 1-64 printable ASCII characters.",
         };
+        var dynamicRange = new Option<string?>("--dynamic-range")
+        {
+            Description = "Dynamic range: sdr (default) or hdr. hdr requires resolution 4K, "
+                + "which only happywan-prime supports.",
+        };
+
+        if (provider.Name == "happywan")
+        {
+            command.Options.Add(dynamicRange);
+        }
 
         if (provider.Name == "seedance")
         {
@@ -132,6 +142,13 @@ public static class ProviderCommands
                     {
                         EnhancePrompt = parse.GetValue(enhancePrompt) ? true : null,
                         SafetyIdentifier = parse.GetValue(safetyId),
+                    };
+                }
+                if (provider.Name == "happywan")
+                {
+                    request = request with
+                    {
+                        DynamicRange = parse.GetValue(dynamicRange),
                     };
                 }
 

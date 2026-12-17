@@ -190,6 +190,30 @@ vgc seedance draft-to-video --task-id <draft-id> --name final
 vgc magi2 upload --file ./hero.png   # -> asset://12345
 ```
 
+### HappyWan extras: 4K and HDR
+
+`happywan-prime` supports 4K output; the standard `happywan` does not. 4K video
+is 10-bit H.265/HEVC and can be HDR via `--dynamic-range hdr`.
+
+```bash
+vgc happywan t2v -p "..." -m happywan-prime -r 4K --ratio UHD --dynamic-range hdr --name shot4k
+```
+
+Constraints (vgc refuses these locally instead of sending a request the API
+rejects):
+
+| Rule | Meaning |
+|---|---|
+| `-r 4K` | Only `happywan-prime` supports it |
+| `--ratio UHD` / `DCI` | Only valid at `-r 4K`; `UHD` is 16:9, `DCI` is 17:9 |
+| `--dynamic-range hdr` | Only valid at `-r 4K`; defaults to `sdr` |
+| `--output-format mov` | Not supported at 4K; use `mp4` |
+| `i2v` + `UHD`/`DCI` | Image-to-video does not support UHD 4K or DCI 4K |
+
+4K output is HEVC (10-bit). When saving with ComfyUI's SaveVideo, keeping
+`codec=auto` (the default) saves the HEVC as-is without transcoding, preserving
+10-bit/HDR; choosing `h264` manually transcodes and loses the 10-bit/HDR.
+
 ### Config
 
 ```bash
@@ -266,7 +290,7 @@ Default path: `~/.config/vgc/config.json`. Override with `--config <path>` or
     "happywan": {
       "api_key": "",
       "base_url": "https://<workspace>.<region>.maas.aliyuncs.com",
-      "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5 }
+      "defaults": { "model": "happywan", "resolution": "480P", "ratio": "adaptive", "duration": 5, "dynamic_range": "sdr" }
     },
     "magi2": {
       "api_key": "",

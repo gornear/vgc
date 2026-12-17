@@ -103,6 +103,9 @@ public sealed record GenerateRequest
     public bool? Watermark { get; init; }
     public string? OutputFormat { get; init; }
 
+    /// <summary>HappyWan dynamic range: sdr or hdr. hdr requires 4K.</summary>
+    public string? DynamicRange { get; init; }
+
     /// <summary>Provider-specific task type: reference, edit, or extend.</summary>
     public string? TaskType { get; init; }
 

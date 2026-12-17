@@ -29,6 +29,7 @@ public static class ConfigAccessor
         "providers.happywan.defaults.resolution",
         "providers.happywan.defaults.ratio",
         "providers.happywan.defaults.duration",
+        "providers.happywan.defaults.dynamic_range",
         "providers.magi2.api_key",
         "providers.magi2.base_url",
         "providers.magi2.defaults.model",
@@ -115,6 +116,7 @@ public static class ConfigAccessor
             "providers.happywan.defaults.resolution" => config.Providers.HappyWan.Defaults.Resolution,
             "providers.happywan.defaults.ratio" => config.Providers.HappyWan.Defaults.Ratio,
             "providers.happywan.defaults.duration" => config.Providers.HappyWan.Defaults.Duration.ToString(),
+            "providers.happywan.defaults.dynamic_range" => config.Providers.HappyWan.Defaults.DynamicRange,
             "providers.magi2.api_key" => config.Providers.Magi2.ApiKey,
             "providers.magi2.base_url" => config.Providers.Magi2.BaseUrl,
             "providers.magi2.defaults.model" => config.Providers.Magi2.Defaults.Model,
@@ -147,6 +149,7 @@ public static class ConfigAccessor
             case "providers.happywan.defaults.resolution": config.Providers.HappyWan.Defaults.Resolution = value; break;
             case "providers.happywan.defaults.ratio": config.Providers.HappyWan.Defaults.Ratio = value; break;
             case "providers.happywan.defaults.duration": config.Providers.HappyWan.Defaults.Duration = ParseInt(key, value); break;
+            case "providers.happywan.defaults.dynamic_range": config.Providers.HappyWan.Defaults.DynamicRange = value; break;
             case "providers.magi2.api_key": config.Providers.Magi2.ApiKey = value; break;
             case "providers.magi2.base_url": config.Providers.Magi2.BaseUrl = value; break;
             case "providers.magi2.defaults.model": config.Providers.Magi2.Defaults.Model = value; break;
