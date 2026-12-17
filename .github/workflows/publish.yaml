@@ -45,6 +45,24 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
+      # The version comes from the pushed tag (v1.2.3 -> 1.2.3) so the archive
+      # name always matches the release it belongs to. A tag without a version
+      # falls back to the Version property in vgc.csproj.
+      # 版本号取自推送的标签（v1.2.3 -> 1.2.3），保证压缩包名与发布版本一致。
+      # 标签里没有版本号时，回退到 vgc.csproj 的 Version 属性。
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          if [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            version="$tag"
+          else
+            version=$(grep -oP '<Version>\K[^<]+' vgc.csproj | head -1)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $version"
+
       # Native AOT on Linux needs clang and zlib headers.
       - name: Install Linux build dependencies
         if: startsWith(matrix.os, 'ubuntu')
@@ -54,8 +72,14 @@ jobs:
 
       # TreatWarningsAsErrors makes an AOT or trim warning fail the build. The
       # baseline is zero warnings, so any new one is a regression.
+      # The tag is the single source of truth: the resolved version is passed
+      # to the build, so the binary's --version output and the archive name can
+      # never drift apart. vgc.csproj keeps a Version only as a local fallback.
+      # 标签是唯一事实来源：解析出的版本会传给构建，因此二进制 --version 的
+      # 输出与压缩包名不会不一致。vgc.csproj 的 Version 仅作本地回退。
       - name: Publish (Native AOT)
-        run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage -p:TreatWarningsAsErrors=true
+        run: dotnet publish -c Release -r ${{ matrix.rid }} -o ./stage -p:TreatWarningsAsErrors=true -p:Version=${{ steps.version.outputs.version }}
+
       # AOT defects surface at runtime, so the native binary is exercised here.
       - name: Smoke test the native binary
         if: matrix.rid != 'win-x64'
@@ -70,14 +94,15 @@ jobs:
           ls -lh ./stage
 
       # The archive keeps the plain binary name, so extracting it always yields
-      # vgc (or vgc.exe on Windows). The platform lives in the archive name.
+      # vgc (or vgc.exe on Windows). The version and platform live in the
+      # archive name, as vgc-<version>-<platform>.zip.
       # 7z is used on every runner because all three images ship it, so the
       # packaging step behaves the same everywhere.
       - name: Package
         shell: bash
         run: |
           cd ./stage
-          7z a -mx7 "../vgc-${{ matrix.platform }}.zip" "${{ matrix.executable_name }}"
+          7z a -mx7 "../vgc-${{ steps.version.outputs.version }}-${{ matrix.platform }}.zip" "${{ matrix.executable_name }}"
           cd ..
           ls -lh ./*.zip
 
@@ -85,7 +110,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.platform }}
-          path: vgc-${{ matrix.platform }}.zip
+          path: vgc-${{ steps.version.outputs.version }}-${{ matrix.platform }}.zip
           if-no-files-found: error
 
   release:
