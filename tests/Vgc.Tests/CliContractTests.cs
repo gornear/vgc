@@ -36,4 +36,22 @@ public sealed class CliContractTests
         Assert.Equal(0, exit);
         Assert.Contains("--prompt", stdout.ToString());
     }
+
+    [Fact]
+    public async Task Version_prints_json_and_exits_zero()
+    {
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        Output.Use(stdout, stderr);
+
+        var exit = await AppBuilder.RunAsync(["--version"]);
+
+        Assert.Equal(0, exit);
+        Assert.Equal("", stderr.ToString().Trim());
+        using var doc = JsonDocument.Parse(stdout.ToString());
+        Assert.True(doc.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal(
+            AppBuilder.Version,
+            doc.RootElement.GetProperty("data").GetProperty("version").GetString());
+    }
 }

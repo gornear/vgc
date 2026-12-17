@@ -66,3 +66,10 @@ public sealed class ConfigPathResult
     [JsonPropertyName("exists")]
     public required bool Exists { get; init; }
 }
+
+/// <summary>The payload of <c>vgc --version</c>.</summary>
+public sealed class VersionResult
+{
+    [JsonPropertyName("version")]
+    public required string Version { get; init; }
+}

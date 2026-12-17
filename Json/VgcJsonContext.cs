@@ -34,6 +34,7 @@ namespace Vgc.Json;
 [JsonSerializable(typeof(ConfigSetResult))]
 [JsonSerializable(typeof(ConfigValidateResult))]
 [JsonSerializable(typeof(ConfigPathResult))]
+[JsonSerializable(typeof(VersionResult))]
 public partial class VgcJsonContext : JsonSerializerContext
 {
     /// <summary>
