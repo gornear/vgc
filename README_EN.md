@@ -6,7 +6,7 @@ A command-line video generator for agents. One CLI over three cloud video APIs:
 
 | Command | Provider | Models |
 |---|---|---|
-| `vgc seedance` | Volcengine Ark | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc seedance` | Volcengine Ark | Seedance 2.6 / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | Alibaba Cloud Bailian | HappyWan / HappyWan Prime |
 | `vgc magi2` | Sand AI | magi-2 |
 
@@ -183,6 +183,18 @@ vgc task status seedance <id>     # same, provider-agnostic
 vgc seedance t2v -p "..." --draft --name preview   # cheap 480p preview
 vgc seedance draft-to-video --task-id <draft-id> --name final
 ```
+
+How `seedance26` (`doubao-seedance-2-6-261215`) differs from 2.5:
+
+| Rule | Detail |
+|---|---|
+| Resolution | Starts at 720p, no 480p; 720p / 1080p / 4K |
+| Draft mode | 2.6 does not support `--draft` yet; the flag is ignored |
+| References | Same as 2.5: 30 images / 10 videos / 10 audios |
+| Duration | 4-30s, `-1` lets the model choose |
+
+When `--resolution` is omitted, vgc uses the selected model's own default
+resolution (720p for 2.6) rather than the global config default.
 
 ### magi2 extras
 

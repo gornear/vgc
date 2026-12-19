@@ -14,6 +14,25 @@ public static class SeedanceModels
     [
         new ModelInfo
         {
+            Key = "seedance26",
+            ModelId = "doubao-seedance-2-6-261215",
+            // 2.6 drops the 480p tier: it starts at 720p and adds 4K.
+            Resolutions = ["720p", "1080p", "4k"],
+            DefaultResolution = "720p",
+            Ratios = ["adaptive", "16:9", "4:3", "1:1", "3:4", "9:16", "21:9"],
+            DurationMin = 4,
+            DurationMax = 30,
+            DurationDefault = 5,
+            MaxImages = 30,
+            MaxVideos = 10,
+            MaxAudios = 10,
+            // Draft mode is a 2.5-only feature; 2.6 does not support it yet.
+            SupportsDraft = false,
+            SupportsTaskType = true,
+            SupportsOutputFormat = true,
+        },
+        new ModelInfo
+        {
             Key = "seedance25",
             ModelId = "doubao-seedance-2-5-260628",
             Resolutions = ["480p", "720p", "1080p", "4k"],

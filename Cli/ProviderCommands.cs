@@ -69,7 +69,8 @@ public static class ProviderCommands
         };
         var draft = new Option<bool>("--draft")
         {
-            Description = "Draft mode: a cheap 480p preview pass. Use 'draft-to-video' to finish it at 1080p.",
+            Description = "Draft mode: a cheap 480p preview pass. Use 'draft-to-video' to finish it at 1080p. "
+                + "Only seedance25 supports it; other models ignore the flag.",
         };
         var priority = new Option<int?>("--priority")
         {

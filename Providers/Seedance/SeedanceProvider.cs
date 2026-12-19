@@ -149,7 +149,14 @@ public sealed class SeedanceProvider : ProviderBase
         }
 
         var duration = request.Duration ?? config.Providers.Seedance.Defaults.Duration;
-        var resolution = request.Resolution ?? config.Providers.Seedance.Defaults.Resolution;
+        // The config default is one value for the whole provider, so it cannot
+        // follow the selected model. When the caller gives no --resolution, the
+        // model's own default wins: 2.6 has no 480p tier, and the config default
+        // of 480p would otherwise be rejected before the request is sent.
+        var resolution = request.Resolution
+            ?? (model.Resolutions.Contains(model.DefaultResolution)
+                ? model.DefaultResolution
+                : config.Providers.Seedance.Defaults.Resolution);
         var ratio = request.Ratio ?? config.Providers.Seedance.Defaults.Ratio;
 
         ModelValidator.ValidateDuration(duration, model);

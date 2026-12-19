@@ -6,7 +6,7 @@
 
 | 命令 | 服务商 | 模型 |
 |---|---|---|
-| `vgc seedance` | 火山方舟（Volcengine Ark） | Seedance 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc seedance` | 火山方舟（Volcengine Ark） | Seedance 2.6 / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | 阿里云百炼（Bailian） | HappyWan / HappyWan Prime |
 | `vgc magi2` | Sand AI | magi-2 |
 
@@ -170,6 +170,18 @@ vgc task status seedance <id>     # 同上，跨服务商统一写法
 vgc seedance t2v -p "..." --draft --name preview   # 便宜的 480p 样片
 vgc seedance draft-to-video --task-id <draft-id> --name final
 ```
+
+`seedance26`（`doubao-seedance-2-6-261215`）与 2.5 的差别：
+
+| 规则 | 说明 |
+|---|---|
+| 分辨率 | 从 720p 起步，无 480p；支持 720p / 1080p / 4K |
+| 样片模式 | 2.6 暂不支持 `--draft`，该选项会被忽略 |
+| 参考素材 | 与 2.5 相同：30 张图 / 10 段视频 / 10 段音频 |
+| 时长 | 4–30 秒，`-1` 由模型自选 |
+
+未指定 `--resolution` 时，vgc 采用所选模型自己的默认分辨率（2.6 为 720p），
+而不是配置里的全局默认值。
 
 ### magi2 专有
 

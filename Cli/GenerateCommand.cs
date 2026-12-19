@@ -95,8 +95,8 @@ public static class GenerateCommand
             },
             Resolution = new Option<string?>("--resolution", "-r")
             {
-                Description = "Output resolution. Defaults to the config value. "
-                    + "4K is only available on happywan-prime.",
+                Description = "Output resolution. Defaults to the selected model's own default. "
+                    + "4K is available on happywan-prime and seedance26.",
             },
             Ratio = new Option<string?>("--ratio")
             {
