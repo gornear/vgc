@@ -22,7 +22,7 @@ public sealed class SeedanceProvider : ProviderBase
     private const string TasksPath = "/contents/generations/tasks";
 
     public override string Name => "seedance";
-    public override string Description => "Volcengine Ark Seedance 2.5 / 2.0 video generation.";
+    public override string Description => "Volcengine Ark Seedance 2.6 / 2.5 / 2.0 video generation.";
 
     public override IReadOnlyList<GenerationMode> SupportedModes =>
     [

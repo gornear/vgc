@@ -94,4 +94,10 @@ public sealed class Seedance26Tests
     {
         Assert.Same(Model26, SeedanceModels.All[0]);
     }
+
+    [Fact]
+    public void The_flash_tier_sits_right_after_the_full_2_6_model()
+    {
+        Assert.Same(SeedanceModels.Find("seedance26-flash"), SeedanceModels.All[1]);
+    }
 }

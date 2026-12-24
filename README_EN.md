@@ -6,7 +6,7 @@ A command-line video generator for agents. One CLI over three cloud video APIs:
 
 | Command | Provider | Models |
 |---|---|---|
-| `vgc seedance` | Volcengine Ark | Seedance 2.6 / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc seedance` | Volcengine Ark | Seedance 2.6 / 2.6 Flash / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | Alibaba Cloud Bailian | HappyWan / HappyWan Prime |
 | `vgc magi2` | Sand AI | magi-2 |
 

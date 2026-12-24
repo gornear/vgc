@@ -6,7 +6,7 @@
 
 | 命令 | 服务商 | 模型 |
 |---|---|---|
-| `vgc seedance` | 火山方舟（Volcengine Ark） | Seedance 2.6 / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
+| `vgc seedance` | 火山方舟（Volcengine Ark） | Seedance 2.6 / 2.6 Flash / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | 阿里云百炼（Bailian） | HappyWan / HappyWan Prime |
 | `vgc magi2` | Sand AI | magi-2 |
 

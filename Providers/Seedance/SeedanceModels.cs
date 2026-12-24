@@ -33,6 +33,26 @@ public static class SeedanceModels
         },
         new ModelInfo
         {
+            Key = "seedance26-flash",
+            ModelId = "doubao-seedance-2-6-flash-261215",
+            // The flash tier trades 4K for a lower price: it keeps 480p and
+            // stops at 1080p, and cuts the reference limits of 2.6.
+            Resolutions = ["480p", "720p", "1080p"],
+            DefaultResolution = "480p",
+            Ratios = ["adaptive", "16:9", "4:3", "1:1", "3:4", "9:16", "21:9"],
+            DurationMin = 4,
+            DurationMax = 30,
+            DurationDefault = 5,
+            MaxImages = 10,
+            MaxVideos = 5,
+            MaxAudios = 5,
+            // Draft mode is a 2.5-only feature; 2.6 does not support it yet.
+            SupportsDraft = false,
+            SupportsTaskType = true,
+            SupportsOutputFormat = true,
+        },
+        new ModelInfo
+        {
             Key = "seedance25",
             ModelId = "doubao-seedance-2-5-260628",
             Resolutions = ["480p", "720p", "1080p", "4k"],
