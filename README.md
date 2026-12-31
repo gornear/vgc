@@ -8,7 +8,7 @@
 |---|---|---|
 | `vgc seedance` | 火山方舟（Volcengine Ark） | Seedance 2.6 / 2.6 Flash / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | 阿里云百炼（Bailian） | HappyWan / HappyWan Prime |
-| `vgc magi2` | Sand AI | magi-2 |
+| `vgc magi2` | Sand AI | MAGI-2.5 |
 
 为智能体而设计：stdout 输出 JSON，stderr 输出 JSON 错误，退出码稳定，`--help` 完整说明每个选项。
 
@@ -189,6 +189,17 @@ vgc seedance draft-to-video --task-id <draft-id> --name final
 vgc magi2 upload --file ./hero.png   # -> asset://12345
 ```
 
+MAGI-2.5（`magi-2-5`）是 Sand AI 当前的唯一模型，与已下线的 magi-2 同价：
+
+| 项 | 值 |
+|---|---|
+| 分辨率 | 1080p |
+| 时长 | 4–30 秒，默认 5 |
+| 参考素材 | 最多 50 张图 / 10 段视频 / 10 段音频 |
+| 比例 | `adaptive`、`21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16` |
+
+时长下限从 magi-2 的 1 秒提高到 4 秒，vgc 会在本地拒绝更短的值。
+
 ### happywan-prime 专有：4K 与 HDR
 
 `happywan-prime` 支持 4K 输出，标准版 `happywan` 不支持。4K 视频为 10bit
@@ -280,7 +291,7 @@ vgc seedance t2v --prompt-file /tmp/prompt.txt --name scene01
     "magi2": {
       "api_key": "",
       "base_url": "https://api.sandai.cn",
-      "defaults": { "model": "magi-2", "resolution": "1080p", "ratio": "adaptive", "duration": 5 }
+      "defaults": { "model": "magi-2-5", "resolution": "1080p", "ratio": "adaptive", "duration": 5 }
     }
   }
 }

@@ -142,7 +142,7 @@ public sealed class Magi2Config
 public sealed class Magi2Defaults
 {
     [JsonPropertyName("model")]
-    public string Model { get; set; } = "magi-2";
+    public string Model { get; set; } = "magi-2-5";
 
     [JsonPropertyName("resolution")]
     public string Resolution { get; set; } = "1080p";

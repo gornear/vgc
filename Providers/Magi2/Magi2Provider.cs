@@ -7,9 +7,9 @@ using Vgc.Providers;
 namespace Vgc.Providers.Magi2;
 
 /// <summary>
-/// The Sand AI magi-2 provider.
+/// The Sand AI MAGI-2.5 provider.
 ///
-/// magi-2 accepts no inline base64. A local file must be uploaded to the asset
+/// MAGI-2.5 accepts no inline base64. A local file must be uploaded to the asset
 /// store first, which returns a numeric id used as <c>asset://&lt;id&gt;</c>.
 /// This CLI uploads on demand and does not keep an asset ledger: the id is
 /// used for the current request only, and the caller may pass a public HTTPS
@@ -25,7 +25,7 @@ public sealed class Magi2Provider : ProviderBase
     private const string AssetsPath = "/v1/assets";
 
     public override string Name => "magi2";
-    public override string Description => "Sand AI magi-2 video generation.";
+    public override string Description => "Sand AI MAGI-2.5 video generation.";
 
     public override IReadOnlyList<GenerationMode> SupportedModes =>
     [

@@ -8,7 +8,7 @@ A command-line video generator for agents. One CLI over three cloud video APIs:
 |---|---|---|
 | `vgc seedance` | Volcengine Ark | Seedance 2.6 / 2.6 Flash / 2.5 / 2.5 Flash / 2.0 / 2.0 Fast / 2.0 Mini |
 | `vgc happywan` | Alibaba Cloud Bailian | HappyWan / HappyWan Prime |
-| `vgc magi2` | Sand AI | magi-2 |
+| `vgc magi2` | Sand AI | MAGI-2.5 |
 
 Built for agents: JSON on stdout, JSON errors on stderr, stable exit codes, and
 `--help` that documents every option.
@@ -202,6 +202,19 @@ resolution (720p for 2.6) rather than the global config default.
 vgc magi2 upload --file ./hero.png   # -> asset://12345
 ```
 
+MAGI-2.5 (`magi-2-5`) is Sand AI's only current model, at the same price as the
+retired magi-2:
+
+| Item | Value |
+|---|---|
+| Resolution | 1080p |
+| Duration | 4-30 s, default 5 |
+| References | up to 50 images / 10 videos / 10 audios |
+| Ratios | `adaptive`, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` |
+
+The duration floor rose from 1 s on magi-2 to 4 s, and vgc rejects anything
+shorter before sending the request.
+
 ### happywan-prime extras: 4K and HDR
 
 `happywan-prime` supports 4K output; the standard `happywan` does not. 4K video
@@ -303,7 +316,7 @@ Default path: `~/.config/vgc/config.json`. Override with `--config <path>` or
     "magi2": {
       "api_key": "",
       "base_url": "https://api.sandai.cn",
-      "defaults": { "model": "magi-2", "resolution": "1080p", "ratio": "adaptive", "duration": 5 }
+      "defaults": { "model": "magi-2-5", "resolution": "1080p", "ratio": "adaptive", "duration": 5 }
     }
   }
 }
